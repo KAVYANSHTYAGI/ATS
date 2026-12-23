@@ -252,6 +252,68 @@ torch::Tensor ats_pair_bwd(torch::Tensor gS, torch::Tensor src_y, torch::Tensor 
   return gv;
 }
 
+// Weighted variants: source copy j counts src_w[j] while its transported position lies in the frame (Theorem F1).
+static inline bool in_frame(float x, float y, double W, double H) {
+  return x >= -0.5f && x < (float)W - 0.5f && y >= -0.5f && y < (float)H - 0.5f;
+}
+
+torch::Tensor ats_pair_fwd_w(torch::Tensor src_y, torch::Tensor src_v, torch::Tensor src_t, torch::Tensor src_id,
+                           torch::Tensor cell_start, torch::Tensor anc_x, torch::Tensor anc_t, torch::Tensor anc_cell,
+                           torch::Tensor anc_id, torch::Tensor slice_c, int64_t S, int64_t GH, int64_t GW, double h,
+                           double tau, double cut,
+                             torch::Tensor src_w, double W, double H) {
+  const int64_t M = anc_x.size(0);
+  const float* SW = src_w.data_ptr<float>();
+  auto out = torch::zeros({M}, anc_x.options());
+  const float* SY = src_y.data_ptr<float>(); const float* SV = src_v.data_ptr<float>(); const float* ST = src_t.data_ptr<float>();
+  const int64_t* SID = src_id.data_ptr<int64_t>(); const int64_t* CS = cell_start.data_ptr<int64_t>();
+  const float* AX = anc_x.data_ptr<float>(); const float* AT = anc_t.data_ptr<float>();
+  const int64_t* AC = anc_cell.data_ptr<int64_t>(); const int64_t* AID = anc_id.data_ptr<int64_t>();
+  const float* SC = slice_c.data_ptr<float>(); float* O = out.data_ptr<float>();
+#pragma omp parallel for schedule(dynamic, 64)
+  for (int64_t i = 0; i < M; ++i) {
+    double acc = 0.0;
+    for_each_pair(i, AX, AT, AC, AID, SY, SV, ST, SID, CS, SC, S, GH, GW, (float)h, (float)tau, (float)cut,
+                  [&](int64_t k, float rx, float ry, float, float kern) {
+                    if (in_frame(AX[2 * i] - rx, AX[2 * i + 1] - ry, W, H)) acc += SW[k] * kern; });
+    O[i] = (float)acc;
+  }
+  return out;
+}
+
+torch::Tensor ats_pair_bwd_w(torch::Tensor gS, torch::Tensor src_y, torch::Tensor src_v, torch::Tensor src_t,
+                           torch::Tensor src_id, torch::Tensor cell_start, torch::Tensor anc_x, torch::Tensor anc_t,
+                           torch::Tensor anc_cell, torch::Tensor anc_id, torch::Tensor slice_c, int64_t S, int64_t GH,
+                           int64_t GW, double h, double tau, double cut, int64_t N, torch::Tensor src_w, double W, double H) {
+  const int64_t M = anc_x.size(0);
+  const float* SW = src_w.data_ptr<float>();
+  auto gv = torch::zeros({N, 2}, anc_x.options());
+  const float* G = gS.data_ptr<float>();
+  const float* SY = src_y.data_ptr<float>(); const float* SV = src_v.data_ptr<float>(); const float* ST = src_t.data_ptr<float>();
+  const int64_t* SID = src_id.data_ptr<int64_t>(); const int64_t* CS = cell_start.data_ptr<int64_t>();
+  const float* AX = anc_x.data_ptr<float>(); const float* AT = anc_t.data_ptr<float>();
+  const int64_t* AC = anc_cell.data_ptr<int64_t>(); const int64_t* AID = anc_id.data_ptr<int64_t>();
+  const float* SC = slice_c.data_ptr<float>(); float* GV = gv.data_ptr<float>();
+  const float invh2 = 1.f / (float)(h * h);
+#pragma omp parallel for schedule(dynamic, 64)
+  for (int64_t i = 0; i < M; ++i) {
+    const float gi = G[i];
+    if (gi == 0.f) continue;
+    for_each_pair(i, AX, AT, AC, AID, SY, SV, ST, SID, CS, SC, S, GH, GW, (float)h, (float)tau, (float)cut,
+                  [&](int64_t k, float rx, float ry, float dt, float kern) {
+                    // dS/dv_j = k * r * (t_i - t_j) / h^2
+                    if (!in_frame(AX[2 * i] - rx, AX[2 * i + 1] - ry, W, H)) return;
+                    const float f = SW[k] * gi * kern * dt * invh2;
+                    const int64_t j = SID[k];
+#pragma omp atomic
+                    GV[2 * j] += f * rx;
+#pragma omp atomic
+                    GV[2 * j + 1] += f * ry;
+                  });
+  }
+  return gv;
+}
+
 // ------------------------------------------------------------------------------------------------ voxel grid
 torch::Tensor voxel_grid(torch::Tensor pos, torch::Tensor t, torch::Tensor p, torch::Tensor bidx, int64_t B, int64_t C,
                          int64_t H, int64_t W) {
@@ -318,6 +380,12 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
                            torch::Tensor sc, int64_t S, int64_t GH, int64_t GW, double h, double tau, double cut,
                            int64_t N) {
     return ATL_DISPATCH(ax, ats_pair_bwd, g, sy, sv, st, sid, cs, ax, at, ac, aid, sc, S, GH, GW, h, tau, cut, N); });
+  m.def("ats_pair_fwd_w", &atl::ats_pair_fwd_w);
+  m.def("ats_pair_bwd_w", &atl::ats_pair_bwd_w);
+#ifdef ATL_WITH_CUDA
+  m.def("ats2_pair_fwd", &atl::cuda::ats2_pair_fwd);
+  m.def("ats2_pair_bwd", &atl::cuda::ats2_pair_bwd);
+#endif
   m.def("voxel_grid", [](torch::Tensor pos, torch::Tensor t, torch::Tensor p, torch::Tensor b, int64_t B, int64_t C,
                          int64_t H, int64_t W) { return ATL_DISPATCH(pos, voxel_grid, pos, t, p, b, B, C, H, W); });
   m.attr("with_cuda") =

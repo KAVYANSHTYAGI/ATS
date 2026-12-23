@@ -47,16 +47,17 @@ class Up(nn.Module):
 
 class UNet(nn.Module):
     """5-level U-Net (base..16*base channels): voxel grid (B, in_ch, H, W) -> coefficient grid (B, out_ch, H, W)."""
-    def __init__(self, in_ch: int = 15, out_ch: int = 2, base: int = 64):
+    def __init__(self, in_ch: int = 15, out_ch: int = 2, base: int = 64, init_mode: str = "fan_in"):
         super().__init__()
         c = [base, base * 2, base * 4, base * 8, base * 16]
         self.inc = DoubleConv(in_ch, c[0])
         self.d1, self.d2, self.d3, self.d4 = Down(c[0], c[1]), Down(c[1], c[2]), Down(c[2], c[3]), Down(c[3], c[4])
         self.u1, self.u2, self.u3, self.u4 = Up(c[4], c[3]), Up(c[3], c[2]), Up(c[2], c[1]), Up(c[1], c[0])
         self.outc = nn.Conv2d(c[0], out_ch, 1)
-        for m in self.modules():                       # MotionPriorCMax utils.initialize_weights (kaiming)
+        # init_mode "fan_out" is MotionPriorCMax's utils.initialize_weights; "fan_in" is what the ATS runs have used
+        for m in self.modules():
             if isinstance(m, (nn.Conv2d, nn.ConvTranspose2d)):
-                nn.init.kaiming_normal_(m.weight, nonlinearity="relu")
+                nn.init.kaiming_normal_(m.weight, mode=init_mode, nonlinearity="relu")
                 if m.bias is not None:
                     nn.init.zeros_(m.bias)
 

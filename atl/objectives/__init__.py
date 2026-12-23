@@ -7,6 +7,11 @@ from .cmax import EMin, Regularized, Sharpness, STPPP, Timestamp, charbonnier_tv
 from .mpcm import MotionPriorCMaxLoss
 
 
+def _maybe_tv(obj: Objective, w: float) -> Objective:
+    """Wrap ``obj`` with the MotionPriorCMax Charbonnier-TV regulariser if ``w`` > 0 (ablation H4)."""
+    return Regularized(obj, "tv", float(w)) if w and w > 0 else obj
+
+
 def build(name: str, **kw) -> Objective:
     """Registry used by configs, the failure suite and the trainer."""
     reg = {
@@ -24,9 +29,9 @@ def build(name: str, **kw) -> Objective:
         "mpcm": lambda: MotionPriorCMaxLoss(**{k: v for k, v in kw.items() if k in (
             "num_bins", "num_knn", "smooth_weight", "lut", "t_ref", "scale_by_dt", "polarity_split", "sigma")}),
         # ---- ours (anchored)
-        "ats_exact": lambda: AnchoredExact(**{k: v for k, v in kw.items() if k in (
+        "ats_exact": lambda: _maybe_tv(AnchoredExact(**{k: v for k, v in kw.items() if k in (
             "h", "tau", "eps_frac", "n_anchors", "n_slices", "seed", "smooth_anchors", "dequantize", "visibility",
-            "anchor_margin")}),
+            "anchor_margin", "n_draws", "det_sources", "marked")}), kw.get("tv_weight", 0.0)),
         "ats_sliced": lambda: AnchoredSliced(**{k: v for k, v in kw.items() if k in (
             "n_slices", "slices_per_step", "sigma", "tau", "eps_frac", "n_anchors_per_slice", "seed")}),
     }

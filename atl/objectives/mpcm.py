@@ -6,18 +6,23 @@ DSEC configuration of the official repo (config/exe/flow_training/dsec.yaml):
     focus_loss_norm=l1 (gradient magnitude), dist_norm=l2, scale_iwe_by_dt=True, mask_image_border=True,
     polarity_aware_batching=True, interpolation_scheme=mean, smooth_type=on_flow_to_tref.
 
+Checked against the official code: tests/test_mpcm_official.py (values and gradients stored from their FocusLoss).
+
 Pipeline: tile trajectories at (t_ref, bin mids) -> for every look-up-table cell and bin, mean displacement-to-t_ref
 of its K nearest trajectories -> events displaced by the LUT entry of (bin, cell) -> polarity-split bilinear IWE,
-sigma=1 blur, weights (1-|t-t_ref|), border mask -> focus = 1 / mean(|Sobel_x| + |Sobel_y|) -> + lambda * Charbonnier
+3-tap sigma=1 blur, weights (1-|t-t_ref|), border mask -> focus = 1 / mean(|Sobel_x| + |Sobel_y|) -> + lambda * Charbonnier
 smoothness of the LUT displacement field.
 """
 from __future__ import annotations
+
+import math
 
 import torch
 
 from ..core.events import EventPacket
 from ..motion.trajectories import PixelTrajectories
-from .base import IWEConfig, Objective, make_iwe, sobel
+from ..ops import splat
+from .base import Objective, sobel
 from .cmax import charbonnier_tv
 
 try:  # same KNN backend as the official code when available
@@ -40,6 +45,24 @@ def knn_indices(queries: torch.Tensor, points: torch.Tensor, k: int, chunk: int 
         d = torch.cdist(q[None, None].expand(B, T, -1, -1).reshape(B * T, -1, 2), points.reshape(B * T, n, 2))
         out.append(torch.topk(d, k, dim=-1, largest=False).indices.view(B, T, -1, k))
     return torch.cat(out, 2)
+
+
+def official_iwe(ev: EventPacket, warped: torch.Tensor, t_ref: torch.Tensor, split: bool, scale_by_dt: bool,
+                 sigma: float) -> torch.Tensor:
+    """Image of warped events exactly as the official EventImageConverter builds it: border mask 0 <= x <= W,
+    0 <= y <= H, bilinear votes, then torchvision's ``gaussian_blur(kernel_size=3)`` (3 taps, reflect padding)."""
+    H, W = ev.height, ev.width
+    with torch.no_grad():
+        w = ((warped[:, 0] >= 0) & (warped[:, 0] <= W) & (warped[:, 1] >= 0) & (warped[:, 1] <= H)).float()
+        if scale_by_dt:
+            w = w * (1 - (ev.t - t_ref).abs().clamp(0, 1))
+    b, n = (ev.b * 2 + (ev.p < 0).long(), 2 * ev.batch_size) if split else (ev.b, ev.batch_size)
+    img = splat(warped, w, b, n, H, W, kernel="bilinear")
+    side = math.exp(-0.5 / sigma ** 2)
+    k = img.new_tensor([side, 1.0, side]) / (1.0 + 2.0 * side)
+    img = torch.nn.functional.pad(img[:, None], (1, 1, 1, 1), mode="reflect")
+    img = torch.nn.functional.conv2d(img, k.view(1, 1, 1, 3))
+    return torch.nn.functional.conv2d(img, k.view(1, 1, 3, 1))[:, 0]
 
 
 class MotionPriorCMaxLoss(Objective):
@@ -88,9 +111,7 @@ class MotionPriorCMaxLoss(Objective):
         ix = torch.div(ev.xy[:, 0], self.lut, rounding_mode="floor").long().clamp(0, lut.shape[3] - 1)
         disp = lut[ev.b, bins, iy, ix]
         warped = ev.xy + disp
-        cfg = IWEConfig(kernel="bilinear", sigma=self.sigma, polarity="split" if self.polarity_split else "pooled",
-                        mask_border=True, scale_by_dt=self.scale_by_dt)
-        iwe = make_iwe(ev, warped, t_ref, cfg)
+        iwe = official_iwe(ev, warped, t_ref, self.polarity_split, self.scale_by_dt, self.sigma)
         gx, gy = sobel(iwe)
         G = (gx.abs() + gy.abs()).mean() if self.focus_norm == "l1" else (gx ** 2 + gy ** 2).mean()
         focus = 1.0 / (G + 1e-12)

@@ -55,7 +55,7 @@ def gather_bilinear(img, pos, b):
     return out
 
 
-def ats_pair_sums(x, t, v, b, anchors, h, tau, cut=3.0, chunk=2048, anchor_xy=None):
+def ats_pair_sums(x, t, v, b, anchors, h, tau, cut=3.0, chunk=2048, anchor_xy=None, src_w=None, frame=None):
     """Brute force S_i = sum_{j != i, same batch, |t_i-t_j|<=tau, |r|<=cut h} exp(-|r|^2/2h^2),
     r = x_i - x_j - v_j (t_i - t_j).  O(M N); differentiable w.r.t. v."""
     outs = []
@@ -67,7 +67,12 @@ def ats_pair_sums(x, t, v, b, anchors, h, tau, cut=3.0, chunk=2048, anchor_xy=No
         d2 = (r * r).sum(-1)
         ok = (b[a][:, None] == b[None]) & (dt.abs() <= tau) & (d2 <= (cut * h) ** 2)
         ok = ok & (a[:, None] != torch.arange(t.numel(), device=t.device)[None])
-        outs.append(torch.where(ok, torch.exp(-d2 / (2 * h * h)), torch.zeros_like(d2)).sum(1))
+        k = torch.exp(-d2 / (2 * h * h))
+        if src_w is not None:                          # source weight while the transported source is in the frame
+            y, (H, W) = xa[:, None, :] - r, frame
+            ok = ok & (y[..., 0] >= -0.5) & (y[..., 0] < W - 0.5) & (y[..., 1] >= -0.5) & (y[..., 1] < H - 0.5)
+            k = k * src_w[None]
+        outs.append(torch.where(ok, k, torch.zeros_like(d2)).sum(1))
     return torch.cat(outs) if outs else x.new_zeros(0)
 
 

@@ -1,0 +1,39 @@
+# MotionPriorCMax baseline, official-protocol full run (A8c): all events, AdamW 0.01, no clipping, lr 1e-4.
+dataset: "dsec"
+data_root: "data/dsec/train"
+train_windows: "images"
+val_root: null
+train_seqs: ["interlaken_00_c", "interlaken_00_d", "interlaken_00_e", "interlaken_00_f", "interlaken_00_g", "thun_00_a", "zurich_city_02_a", "zurich_city_02_b", "zurich_city_02_c", "zurich_city_02_d", "zurich_city_02_e", "zurich_city_03_a", "zurich_city_04_a", "zurich_city_04_b", "zurich_city_04_c", "zurich_city_04_d", "zurich_city_04_e", "zurich_city_04_f", "zurich_city_05_a", "zurich_city_06_a", "zurich_city_07_a", "zurich_city_08_a", "zurich_city_11_a", "zurich_city_11_b"]
+val_seqs: ["zurich_city_05_b", "zurich_city_11_c"]
+max_train_windows: null
+max_val_windows: null
+max_events: null
+num_workers: 16
+num_bins: 15
+K: 1
+basis: "polynomial"
+base_channels: 64
+init_mode: "fan_out"
+loss: {"name": "mpcm", "num_bins": 15, "num_knn": 32, "smooth_weight": 0.003, "lut": 4, "t_ref": "random", "scale_by_dt": true, "polarity_split": true}
+batch_size: 14
+lr: 0.0001
+epochs: 100
+grad_clip: 0
+weight_decay: 0.01
+optimizer: "adamw"
+schedule: "constant"
+anneal: null
+anneal_tau: null
+init_ckpt: null
+ram_cache: false
+gpu_subsample: true
+cache_root: "/dev/shm/atl_cache"
+resume: true
+loss_chunk: 0
+accum_steps: 2
+detach_origin: false
+out_dir: "runs/full/mpcm_full"
+val_every: 2
+log_every: 200
+seed: 0
+max_steps: null

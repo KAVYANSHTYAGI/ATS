@@ -21,22 +21,29 @@ def get_ext():
     _TRIED = True
     if os.environ.get("ATL_FORCE_REF", "0") == "1":
         return None
+    with_cuda = torch.cuda.is_available() and os.environ.get("ATL_NO_CUDA", "0") != "1"
     try:
         from torch.utils.cpp_extension import load
-        with_cuda = torch.cuda.is_available() and os.environ.get("ATL_NO_CUDA", "0") != "1"
         sources = [str(CSRC / "atl_cpu.cpp")]
         cflags = ["-O3", "-fopenmp"]
         if with_cuda:
-            sources.append(str(CSRC / "atl_cuda.cu"))
+            sources += [str(CSRC / "atl_cuda.cu"), str(CSRC / "atl_cuda_pairs.cu")]
             cflags.append("-DATL_WITH_CUDA")
         build_dir = Path(os.environ.get("ATL_BUILD_DIR", Path.home() / ".cache" / "atl_ext"))
         build_dir = build_dir / ("cuda" if with_cuda else "cpu")
         build_dir.mkdir(parents=True, exist_ok=True)
-        _EXT = load(name="atl_ops_cuda" if with_cuda else "atl_ops_cpu", sources=sources,
-                    extra_cflags=cflags, extra_ldflags=["-fopenmp"],
-                    extra_cuda_cflags=["-O3", "--use_fast_math", "-DATL_WITH_CUDA", "-lineinfo"],
-                    extra_include_paths=[str(CSRC)], build_directory=str(build_dir), verbose=False)
+        import fcntl
+        with open(build_dir / ".lock", "w") as lock:      # one process builds; the other ranks wait and reuse it
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            _EXT = load(name="atl_ops_cuda" if with_cuda else "atl_ops_cpu", sources=sources,
+                        extra_cflags=cflags, extra_ldflags=["-fopenmp"],
+                        extra_cuda_cflags=["-O3", "--use_fast_math", "-DATL_WITH_CUDA", "-lineinfo"],
+                        extra_include_paths=[str(CSRC)], build_directory=str(build_dir), verbose=False)
     except Exception as e:  # pragma: no cover - environment dependent
+        if with_cuda:      # the torch fallback is brute force: on a real run it would exhaust memory or crawl
+            _TRIED = False
+            raise RuntimeError("atl: building the CUDA extension failed (source scripts/env.sh; ninja and nvcc are "
+                               "needed). Set ATL_FORCE_REF=1 to use the slow torch ops on purpose.") from e
         warnings.warn(f"atl: C++/CUDA extension unavailable, using torch reference ops ({e})")
         _EXT = None
     return _EXT

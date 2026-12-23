@@ -177,6 +177,17 @@ class Regularized(Objective):
                 vals.append(torch.relu(self.margin - ld.exp()).mean())
         return torch.stack(vals).mean()
 
+    # annealing hooks are forwarded to the wrapped objective (otherwise bandwidth / lag schedules silently no-op)
+    def set_bandwidth(self, h: float):
+        """Forward the kernel-width schedule to the base objective if it has one."""
+        if hasattr(self.base, "set_bandwidth"):
+            self.base.set_bandwidth(h)
+
+    def set_tau(self, tau: float):
+        """Forward the lag-window schedule to the base objective if it has one."""
+        if hasattr(self.base, "set_tau"):
+            self.base.set_tau(tau)
+
     def __call__(self, ev, motion):
         out = self.base(ev, motion)
         r = self.penalty(ev, motion)

@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass
 
 import torch
@@ -196,14 +197,116 @@ class _ATSPair(torch.autograd.Function):
         return gv, None, None, None, None
 
 
-def ats_pair_sums(x, t, v, b, B, H, W, anchors, h, tau, cut=3.0, n_slices=16, force_ref=False, anchor_xy=None):
+# ------------------------------------------------------------------------------------------- anchored pairs, v2 (CUDA)
+def build_pair_plan2(x, t, v, b, B, anchors, h, tau, cut=3.0, n_slices=16, anchor_xy=None, fast_q=0.99):
+    """Sorted, two-tier spatial hash for the v2 kernels (see csrc/atl_cuda_pairs.cu)."""
+    dev = x.device
+    S, delta = int(n_slices), 1.0 / int(n_slices)
+    with torch.no_grad():
+        vd = v.detach().float()
+        speed = vd.norm(dim=1)
+        vmax = float(speed.max())
+        vthr = min(float(torch.quantile(speed[:: max(1, speed.numel() // 100_000)], fast_q)), vmax)
+        rs, rf = cut * h + vthr * delta / 2 + 1e-2, cut * h + vmax * delta / 2 + 1e-2
+        c = max(rs / 2, 1.0)
+        xa = (x[anchors] if anchor_xy is None else anchor_xy).float()
+        lo, hi = xa.amin(0) - (rf + c), xa.amax(0) + (rf + c)
+        ox, oy = float(lo[0]), float(lo[1])
+        GW = int(math.ceil((float(hi[0]) - ox) / c)) + 1
+        GH = int(math.ceil((float(hi[1]) - oy) / c)) + 1
+        s_lo = torch.ceil((t - tau - delta / 2) / delta - 0.5).clamp(0, S - 1).long()
+        s_hi = torch.floor((t + tau + delta / 2) / delta - 0.5).clamp(0, S - 1).long()
+        cnt = (s_hi - s_lo + 1).clamp(min=0)
+        rep = torch.repeat_interleave(torch.arange(t.numel(), device=dev), cnt)
+        s = s_lo[rep] + (torch.arange(rep.numel(), device=dev) - (torch.cumsum(cnt, 0) - cnt)[rep])
+        slice_c = (torch.arange(S, device=dev, dtype=torch.float32) + 0.5) * delta
+        y = x[rep].float() + vd[rep] * (slice_c[s] - t[rep])[:, None]
+        cx = torch.floor((y[:, 0] - ox) / c).long()
+        cy = torch.floor((y[:, 1] - oy) / c).long()
+        keep = (cx >= 0) & (cx < GW) & (cy >= 0) & (cy < GH)
+        rep, s, y, cx, cy = rep[keep], s[keep], y[keep], cx[keep], cy[keep]
+        tier = (speed[rep] > vthr).long()
+        key = (((b[rep] * S + s) * 2 + tier) * GH + cy) * GW + cx
+        if B * S * 2 * GH * GW < 2 ** 31:
+            key = key.int()                          # radix sort on 32 bits is about twice as fast
+        key, order = torch.sort(key)
+        rep, y = rep[order], y[order]
+        sg = (b[rep] * S + s[order]).int()
+        ncell = B * S * 2 * GH * GW
+        cell_start = torch.zeros(ncell + 1, dtype=torch.long, device=dev)
+        cell_start[1:] = torch.cumsum(torch.bincount(key, minlength=ncell), 0)
+        src = torch.cat([y, vd[rep]], 1).contiguous()
+        src_t = t[rep].float().contiguous()
+        ta = t[anchors].float()
+        ag = b[anchors] * S + torch.clamp(torch.floor(ta / delta), 0, S - 1).long()
+        acx = torch.floor((xa[:, 0] - ox) / c).long().clamp(0, GW - 1)
+        acy = torch.floor((xa[:, 1] - oy) / c).long().clamp(0, GH - 1)
+        akey, perm = torch.sort((ag * GH + acy) * GW + acx)
+        anc_start = torch.zeros(B * S * GH * GW + 1, dtype=torch.long, device=dev)
+        anc_start[1:] = torch.cumsum(torch.bincount(akey, minlength=B * S * GH * GW), 0)
+        self_xy = x[anchors].float()
+    return {"src": src, "src_t": src_t, "rep": rep, "cell_start": cell_start, "axy": xa[perm].contiguous(),
+            "at": ta[perm].contiguous(), "ag": ag[perm].contiguous(), "sg": sg.contiguous(), "anc_start": anc_start, "self": self_xy[perm].contiguous(),
+            "slice_c": slice_c.contiguous(), "perm": perm, "S": S, "GH": GH, "GW": GW,
+            "p": [float(h), float(tau), float(cut), ox, oy, c, rs, rf]}
+
+
+class _ATSPair2(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, v, P):
+        ctx.P, ctx.n = P, v.shape[0]
+        o = get_ext().ats2_pair_fwd(P["src"], P["src_t"], P["cell_start"], P["axy"], P["at"], P["ag"], P["self"],
+                                    P["slice_c"], P["S"], P["GH"], P["GW"], P["p"], P["sw"], P["selfw"])
+        out = torch.empty_like(o)
+        out[P["perm"]] = o
+        return out
+
+    @staticmethod
+    def backward(ctx, g):
+        P = ctx.P
+        anc = torch.cat([P["axy"], P["at"][:, None], g.float()[P["perm"]][:, None]], 1).contiguous()
+        gs = get_ext().ats2_pair_bwd(anc, P["anc_start"], P["sg"], P["src"], P["src_t"], P["slice_c"], P["S"], P["GH"],
+                                     P["GW"], P["p"], P["sw"])
+        return gs.new_zeros(ctx.n, 2).index_add_(0, P["rep"], gs), None
+
+
+class _ATSPairW(torch.autograd.Function):
+    """CPU kernel with per-source weights and the in-frame test."""
+    @staticmethod
+    def forward(ctx, v, p: PairPlan, h, tau, cut, w, frame):
+        H, W = frame
+        ctx.a = (p.src_y, p.src_v, p.src_t, p.src_id, p.cell_start, p.anc_x, p.anc_t, p.anc_cell, p.anc_id, p.slice_c,
+                 p.S, p.GH, p.GW, float(h), float(tau), float(cut))
+        ctx.n, ctx.w, ctx.f = v.shape[0], w[p.src_id].contiguous(), (float(W), float(H))
+        return get_ext().ats_pair_fwd_w(*ctx.a, ctx.w, *ctx.f)
+
+    @staticmethod
+    def backward(ctx, g):
+        return (get_ext().ats_pair_bwd_w(g.contiguous().float(), *ctx.a, ctx.n, ctx.w, *ctx.f),) + (None,) * 6
+
+
+def ats_pair_sums(x, t, v, b, B, H, W, anchors, h, tau, cut=3.0, n_slices=16, force_ref=False, anchor_xy=None,
+                  src_w=None):
     """S_i = sum_{j != i} 1[|t_i - t_j| <= tau] exp(-|x_i - x_j - v_j (t_i - t_j)|^2 / 2h^2) for anchors i.
 
     ``x`` are RAW event positions (never moved), ``v`` per-event velocities in px per unit (normalised) time.
-    Gradient flows to ``v`` only (data are fixed)."""
+    ``src_w``: optional per-event weight; source j then adds src_w[j] * K, and only while its transported position is
+    inside the frame.  Gradient flows to ``v`` only (data and weights are fixed)."""
+    if src_w is not None:
+        src_w = src_w.detach().float()
     if force_ref or not ext_supports(x):
-        return ref.ats_pair_sums(x.float(), t.float(), v.float(), b, anchors, h, tau, cut, anchor_xy=anchor_xy)
+        return ref.ats_pair_sums(x.float(), t.float(), v.float(), b, anchors, h, tau, cut, anchor_xy=anchor_xy, src_w=src_w, frame=(H, W))
+    if x.is_cuda and anchors.numel() and os.environ.get("ATL_PAIR_KERNEL", "2") == "2":
+        P = build_pair_plan2(x, t, v, b, B, anchors, h, tau, cut, n_slices, anchor_xy)
+        P["sw"] = x.new_zeros(0, dtype=torch.float32) if src_w is None else src_w[P["rep"]].contiguous()
+        P["selfw"] = P["sw"] if src_w is None else src_w[anchors][P["perm"]].contiguous()
+        P["p"] += [float(W), float(H)]
+        return _ATSPair2.apply(v.float(), P)
     plan = build_pair_plan(x, t, v, b, B, H, W, anchors, h, tau, cut, n_slices, anchor_xy=anchor_xy)
+    if src_w is not None:
+        if x.is_cuda:
+            raise ValueError("source weights need the v2 kernel on CUDA")
+        return _ATSPairW.apply(v.float(), plan, h, tau, cut, src_w, (H, W))
     return _ATSPair.apply(v.float(), plan, h, tau, cut)
 
 

@@ -23,6 +23,7 @@ from typing import Optional
 import torch
 
 from ..core.events import EventPacket
+from ..motion.trajectories import basis
 from ..ops import ats_pair_sums, gather, splat, window_counts
 from .base import Objective
 from .cmax import _self_term
@@ -40,14 +41,29 @@ def visible_fraction(motion, xa, ta, ba, ev: EventPacket, tau: float, n_check: i
     counts = torch.zeros(ev.batch_size, n_check, device=ev.device)
     counts.index_put_((ev.b, sl), torch.ones_like(ev.t), accumulate=True)
     vis = torch.zeros_like(ta); tot = torch.zeros_like(ta)
+    # the trajectory origin does not depend on the target time: solve the fixed point once, not once per slice
+    origin = motion.origin(xa, ta, ba) if hasattr(motion, "origin") else None
+    coeff = None if origin is None else motion._coeff_at(origin, ba)          # (N, K, 2), independent of time
     for k in range(n_check):
         c = float(centres[k])
         near = ((ta - c).abs() <= tau).to(ta.dtype)
-        y = motion.transport(xa, ta, c, ba)
+        if origin is None:
+            y = motion.transport(xa, ta, c, ba)
+        else:
+            g = basis(centres[k:k + 1].to(ta.dtype), motion.K, motion.basis_kind)        # (1, K)
+            y = origin + (coeff * g[..., None]).sum(1)
         inside = ((y[:, 0] >= 0) & (y[:, 0] <= ev.width - 1) & (y[:, 1] >= 0) & (y[:, 1] <= ev.height - 1)).to(ta.dtype)
         w = counts[ba, k] * near
         vis += w * inside; tot += w
     return (vis / tot.clamp(min=1)).clamp(min=1e-3)
+
+
+def _rand(like: torch.Tensor, gen, normal: bool = False) -> torch.Tensor:
+    """Uniform or normal noise shaped like ``like``: drawn on its device, or from the CPU generator if seeded."""
+    f = torch.randn if normal else torch.rand
+    if gen is None:
+        return f(like.shape, device=like.device, dtype=like.dtype)
+    return f(like.shape, generator=gen).to(like)
 
 
 def _pick_anchors(ev: EventPacket, n_anchors: Optional[int], gen: Optional[torch.Generator]) -> torch.Tensor:
@@ -64,8 +80,18 @@ class AnchoredExact(Objective):
 
     def __init__(self, h: float = 1.0, tau: float = 1.0, eps_frac: float = 1e-2, n_anchors: Optional[int] = 20000,
                  n_slices: int = 16, cut: float = 3.0, seed: Optional[int] = None, smooth_anchors: bool = True,
-                 dequantize: bool = True, visibility: bool = True, anchor_margin: float = 0.0):
+                 dequantize: bool = True, visibility: bool = True, anchor_margin: float = 0.0, n_draws: int = 1,
+                 det_sources: bool = False, marked: bool = False):
+        # marked: score position AND polarity, log rho(x) + log P(p | x) = log density of the same-polarity events at x
+        # (still normalised by all events, so it is the log-likelihood of the marked point (x, p)).
+        self.marked = bool(marked)
+        # det_sources: no dequantisation jitter on the sources; the uniform pixel box (variance 1/12 per axis) is folded
+        # into a Gaussian kernel of width hk = sqrt(h^2 + 1/12) used for BOTH the source kernel and the anchor smoothing,
+        # so no randomness enters the log (lower gradient variance; see rethink_math.md).  Off by default.
+        self.det_sources = bool(det_sources)
         self.visibility, self.anchor_margin = visibility, anchor_margin
+        # n_draws > 1: average the score over independent anchor / jitter draws (variance reduction, costs n_draws x)
+        self.n_draws = int(n_draws)
         self.h, self.tau, self.eps_frac, self.n_anchors, self.n_slices, self.cut = h, tau, eps_frac, n_anchors, n_slices, cut
         # smooth_anchors: anchors ~ p * K_h, so the population score is -KL(p*K_h || q*K_h): proper at ANY h.
         # dequantize: uniform [-1/2, 1/2]^2 jitter of integer pixel coordinates (sources and anchors).
@@ -80,29 +106,38 @@ class AnchoredExact(Objective):
             anchors = _pick_anchors(ev, self.n_anchors, self.gen)
             if self.anchor_margin > 0:        # selection on RAW positions: independent of the motion, stays proper
                 anchors = anchors[ev.inside(ev.xy[anchors], margin=-self.anchor_margin)]
+        hk = math.sqrt(self.h ** 2 + 1.0 / 12.0) if self.det_sources else self.h
         xs = ev.xy
-        if self.dequantize:
-            xs = xs + (torch.rand(xs.shape, generator=self.gen).to(xs) - 0.5)
+        if self.dequantize and not self.det_sources:
+            xs = xs + (_rand(xs, self.gen) - 0.5)
         xa = xs[anchors]
         if self.smooth_anchors:
-            xa = xa + self.h * torch.randn(xa.shape, generator=self.gen).to(xa)
+            xa = xa + hk * _rand(xa, self.gen, normal=True)
         v = motion.velocity(xs, ev.t, ev.b)
-        S = ats_pair_sums(xs, ev.t, v, ev.b, ev.batch_size, ev.height, ev.width, anchors, self.h, self.tau,
-                          self.cut, self.n_slices, anchor_xy=xa)
+        w = None
+        if self.visibility == "source":       # Theorem F1: weight each source by 1 / its own visible exposure
+            w = 1.0 / visible_fraction(motion, xs, ev.t, ev.b, ev, self.tau)
+        b, B = (2 * ev.b + (ev.p < 0).long(), 2 * ev.batch_size) if self.marked else (ev.b, ev.batch_size)
+        S = ats_pair_sums(xs, ev.t, v, b, B, ev.height, ev.width, anchors, hk, self.tau,
+                          self.cut, self.n_slices, anchor_xy=xa, src_w=w)
         Wn = window_counts(ev.t, ev.b, anchors, self.tau).clamp(min=1)
-        if self.visibility:
+        if self.visibility and self.visibility != "source":
             Wn = Wn * visible_fraction(motion, xa.detach(), ev.t[anchors], ev.b[anchors], ev, self.tau)
         eps = self.eps_frac / (ev.height * ev.width)
-        return torch.log(eps + S / (Wn * 2 * math.pi * self.h ** 2)), anchors
+        return torch.log(eps + S / (Wn * 2 * math.pi * hk ** 2)), anchors
 
     def set_bandwidth(self, h: float):
         """Set the kernel width h (bandwidth annealing)."""
         self.h = float(h)
 
+    def set_tau(self, tau: float):
+        """Set the lag window tau (lag-curriculum schedule)."""
+        self.tau = float(tau)
+
     def __call__(self, ev, motion):
-        ls, _ = self.log_scores(ev, motion)
-        s = ls.mean()
-        return {"loss": -s, "score": s.detach()}
+        draws = [self.log_scores(ev, motion)[0] for _ in range(max(self.n_draws, 1))]
+        s = torch.stack([d.mean() for d in draws]).mean()
+        return {"loss": -s, "score": s.detach(), "n": draws[0].numel()}      # n: anchors in the mean
 
 
 class AnchoredSliced(Objective):

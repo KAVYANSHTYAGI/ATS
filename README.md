@@ -1,123 +1,88 @@
 # Anchored Transport Likelihood (`atl`)
 
-**Proper self-supervised alignment for event cameras.** Every self-supervised event-motion loss in use today (contrast
-maximisation and its descendants) scores events *after warping them into a reference frame*. We show that this makes
-the loss **improper**: its optimum is not the true motion. That is why each method needs patches (random reference
-times, nearest-neighbour averaging, regulariser weights, or ground-truth "anchoring").
+Self-supervised event-camera optical flow with the anchored transport score (ATS), next to the MotionPriorCMax
+(MPCM, ECCV 2024) baseline in the same pipeline: same U-Net, data, sequences, batch, AdamW and epoch count.
 
-We replace it with the **anchored transport score**: each *raw* event is scored under the density predicted by all
-other events transported to its own timestamp. The evaluation point cannot move, so the deformation lever disappears.
-With smoothed, dequantised anchors and an exposure correction, the score is proper at every kernel width, and it needs
-no reference time and no regulariser weight.
+**The two full-run configs differ in more than the loss**, and any comparison has to say so. MPCM uses the official
+settings; ours were tuned on a proxy:
 
-**Target paper:** MotionPriorCMax (Hamann et al., ECCV 2024), the self-supervised state of the art for dense,
-continuous-time event motion.
-
-| Benchmark | Metric | MotionPriorCMax |
+| | ATS (ours) | MPCM |
 |---|---|---|
-| DSEC-Flow test | EPE / AE / %Out | 3.20 / 8.53 / 15.21 |
-| EVIMO2 300 ms | TEPE / TAE / %Out | 6.14 / 16.98 / 0.254 |
-| Secondary: Taming CMax (DSEC) | EPE | 2.33 |
-| Secondary: MultiCM (DSEC, model-based) | EPE | 3.47 |
+| learning rate | 5e-5 | 1e-4 |
+| gradient clipping | 10 | none |
+| kernel-width schedule | 4 to 1 px over 30% of steps | none |
+| gradient through trajectory-origin solve | stopped (`detach_origin`) | n/a |
+| anchors | all events at least 6 px inside the border | n/a |
+| weight initialisation | kaiming fan_in | kaiming fan_out (official) |
+| smoothness (weight 0.003) | on tile coefficients | on the MPCM lookup-table field |
 
-> **Status (Nov 2026).** Theory, code, a failure-mode suite and a small real-data comparison are done. **The network
-> training that decides the benchmark comparison has not been run** (no GPU in the development container). See
-> [`docs/GPU_RUNBOOK.md`](docs/GPU_RUNBOOK.md).
-
-## Evidence so far
-
-All synthetic numbers use exact ground truth. Full tables and commands: [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md).
-
-**Dense continuous-time trajectories (the target's own representation).** Fitted from the ground truth, then compared
-on *held-out* events in the scene interior (≥20 px from the border). Values are the preference for the drifted field
-over the truth; positive means the loss prefers the wrong field.
-
-| Objective | Translation | Zoom | Affine |
-|---|---|---|---|
-| CMax variance + TV | +43% | — | — |
-| Gradient-magnitude focus + TV | +18% | — | — |
-| MotionPriorCMax (official loss) | +0.85% | +2.2% | +1.05% |
-| **Anchored score (ours)** | **+0.04% (noise)** | **+0.09%** | **+0.05%** |
-| Interior drift, MPCM → ours | 2.9 → 1.2 px | 7.6 → 3.2 px | 5.7 → 2.9 px |
-
-**Collapse** (translation data, translation + zoom model):
-* CMax prefers zoom 41–102× over the truth;
-* multi-reference CMax 12–36×;
-* Shiba-regularised CMax, EMin, ST-PPP, Zhu and Taming timestamp losses also prefer wrong motion;
-* ours: proper along the whole path.
-
-**Unsupervised metrics.** FWL rates a collapsed field 90× better than the truth; RSAT also prefers it. Our held-out
-score ranks the truth first.
-
-**Real DSEC** (thun_00_a, 3 ground-truth windows, per-window fitting, no learning):
-
-| Objective | EPE | AE | 3PE |
-|---|---|---|---|
-| Ours | **2.30** | **15.1** | **21.3%** |
-| MPCM's gradient focus | 3.23 | 17.3 | 30.7% |
-| Multi-reference CMax | 4.76 | 30.3 | 57.4% |
-| CMax variance (collapses) | 52.9 | 101.9 | 98.7% |
-
-**Known weaknesses** are listed openly in [`docs/ATTACK_SURFACE.md`](docs/ATTACK_SURFACE.md). The main ones:
-* the upside is bounded: only ~56% of DSEC ground-truth pixels have events;
-* per-window convergence from zero is slower than MPCM's;
-* a border band drifts more than the interior.
-
-## Install
-
+## Setup
 ```bash
-git clone <this repo> && cd anchored-transport-likelihood
-pip install -e ".[dev]"          # torch >= 2.1; the C++/CUDA extension JIT-compiles on first use
-pytest -q                        # 20 tests: kernels vs references (values + gradients), objectives, I/O
+conda env create -f environment.yml && conda activate atl
+pip install -e . --no-deps
+source scripts/env.sh                      # compiler settings for the CUDA kernels (built on first use)
+python -m pytest -q                        # on a GPU machine this also checks the kernels against brute force
 ```
-Optional: `pip install pykeops` (faster KNN for the MotionPriorCMax baseline on GPU).
 
-## Quick start
-
+## Data (DSEC)
 ```bash
-python scripts/experiments/scan_collapse.py exact          # one-screen collapse comparison of all losses
-python scripts/experiments/run_suite.py --mode exact       # failure suite F1-F4 -> outputs/suite_exact.md
-python scripts/experiments/diag_dense_drift.py --objective mpcm --scene zoom    # dense held-out bias test
-python scripts/train.py --config configs/dsec_mpcm.yaml    # baseline: MotionPriorCMax loss
-python scripts/train.py --config configs/dsec_ats.yaml     # ours: only the loss differs
-python bench/bench_ops.py --device cuda --events 1000000   # kernel / loss timings
+bash   scripts/data/download_dsec.sh  DATA all
+python scripts/data/check_dataset.py  DATA/train --config configs/dsec_ats_v2_full.yaml   # expect 14317 / 1212 windows
 ```
+There is no offline preprocessing: rectification happens at load time and voxelisation on the GPU.
 
-## Repository map
-
+## Train
+```bash
+bash        scripts/run.sh ats  DATA/train runs/ats_full      # ours, 1 GPU
+NGPU=2 bash scripts/run.sh ats  DATA/train runs/ats_full      # 2 GPUs, same effective batch (28)
+bash        scripts/run.sh mpcm DATA/train runs/mpcm_full     # baseline
 ```
-atl/                 the Python package (see atl/README.md)
-  core/              EventPacket: packed, time-sorted event batches
-  ops/               differentiable ops; C++/CUDA fast paths + pure-torch references
-  motion/            parametric / dense / continuous-time pixel-trajectory motion models
-  objectives/        baselines (CMax family, MotionPriorCMax) and ours (anchored scores); metrics
-  data/              synthetic DVS generator, DSEC, EVIMO2
-  models/            U-Net (matched to MotionPriorCMax) and the EVIMO2 RAFT-spline adapter
-  estimators/        model-based (per-window) optimisation
-  train/             self-supervised trainer with a pluggable loss
-  eval/              EPE / AE / NPE and trajectory metrics
-  suite/             failure-mode suite F1-F4
-csrc/                C++ (OpenMP) and CUDA kernels (see csrc/README.md, docs/KERNELS.md)
-configs/             training configs (baseline vs ours)
-scripts/             train.py, tools/ (checkpoint conversion, DSEC submission), experiments/
-tests/               unit tests
-bench/               timing harness
-results/             committed evidence (tables, logs) behind every number above
-docs/                theory, architecture, file-by-file code guide, kernels, experiments, plans
+The same command resumes from `last.pt`. Any setting can be overridden with `--set key=value`.
+
+## Our method, several seeds, adaptation
+```bash
+bash scripts/run.sh ours DATA/train runs/ours                        # marked anchored score (configs/dsec_ours_full.yaml)
+bash scripts/seeds.sh ours DATA/train runs/seeds "0 1 2"             # train + evaluate (val and night) -> results.csv
+bash scripts/adapt.sh START.pt DATA/train runs/adapt "seqA seqB"     # label-free adaptation of a trained U-Net
+python scripts/collect_results.py runs/seeds/results.csv             # mean and spread as a table
 ```
+Measured results and what they do and do not support: [docs/RESULTS.md](docs/RESULTS.md). Only DSEC and a synthetic
+simulator have loaders; other datasets need one (see below).
 
-## Documentation
+## Evaluate and submit
+```bash
+python scripts/evaluate.py --ckpt runs/ats_full/best.pt --data DATA/train
+python scripts/tools/dsec_submit.py --ckpt runs/ats_full/best.pt --test_root DATA/test \
+    --timestamps scripts/data/test_timestamps --out submissions/ats
+```
+`evaluate.py` also reads the official MPCM weights (`unet_dsec_ours-poly-k1_Tab4L7.pth`), which score EPE 1.73 on
+the 1212 local validation windows. Local numbers are for screening only: a claim
+needs one test-server submission with a frozen config.
 
-| Document | Contents |
+## Speed (one RTX 5090, batch 14 x accum 2, all events, all anchors)
+| | per optimizer step |
 |---|---|
-| [`docs/THEORY.md`](docs/THEORY.md) | Definitions, theorems, proofs and corrections |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layers, data flow, conventions, how to extend |
-| [`docs/CODE_GUIDE.md`](docs/CODE_GUIDE.md) | Every file explained |
-| [`docs/KERNELS.md`](docs/KERNELS.md) | C++/CUDA design, layouts, complexity, build and verification |
-| [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md) | Every experiment: command, result, interpretation |
-| [`docs/GPU_RUNBOOK.md`](docs/GPU_RUNBOOK.md) | Step-by-step for the decisive GPU runs |
-| [`docs/ATTACK_PLAN.md`](docs/ATTACK_PLAN.md) | How we beat the target |
-| [`docs/ATTACK_SURFACE.md`](docs/ATTACK_SURFACE.md) | Weaknesses, reviewer attacks, fixes |
-| [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md) | How we got here, including the ideas that failed |
+| first implementation | 31 s |
+| current, sustained | 2.4 s (full 100-epoch run: about 1.5 days) |
 
-Third-party code: see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+`python tools/profile_step.py --config RUN/config.json --ckpt RUN/last.pt --h 2.86` prints the per-stage breakdown.
+Largest remaining parts at h=2.86: U-Net forward+backward 0.75 s, neighbour plan 0.54 s, pair kernels 0.47 s,
+visibility correction 0.29 s. The kernels are in `csrc/atl_cuda_pairs.cu`; `ATL_PAIR_KERNEL=1` selects the first
+version for comparison.
+
+## Adding a dataset
+Register a factory returning `(train, val, (H, W))` (see `atl/data/registry.py`), or point a config at your own:
+`dataset: "my_module:factory"`. Only DSEC and a synthetic simulator are implemented.
+
+## Known limits
+- Two-process training is tested on CPU (gloo). It has not been run on several real GPUs, so speed-up is unmeasured.
+- With several GPUs each rank takes its own event-weighted loss and ranks are averaged, so it is not bit-identical
+  to one GPU; with 4 GPUs BatchNorm also sees 7 samples instead of 14.
+- The MPCM loss is our re-implementation. Value and gradient match the official `FocusLoss` (`tests/test_mpcm_official.py`).
+  Versions before 22 Dec 2026 blurred with 7 taps instead of the official 3; do not reuse MPCM numbers from them.
+- Training windows differ slightly from the official loader, for both methods: we keep the first and last window of
+  each sequence and end a window at the image timestamp rather than at start + 100 ms.
+- A 4-GPU or larger-card speed figure does not exist yet. Time the real run, not a short one: the cost depends on the
+  kernel width, which is annealed over the first 30% of training.
+
+More background: `docs/OVERVIEW.md` (project notes, older status), `docs/THEORY.md`, `docs/KERNELS.md`.

@@ -40,8 +40,12 @@ def basis(t: torch.Tensor, K: int, kind: str = "polynomial") -> torch.Tensor:
 class PixelTrajectories(Motion):
     """One continuous-time trajectory per tile, coefficients predicted by a network (see module docstring)."""
     def __init__(self, coeff_grid: torch.Tensor, K: int, basis_kind: str = "polynomial", tile: int = 4,
-                 assign: str = "invert", n_fixed_point: int = 6):
+                 assign: str = "invert", n_fixed_point: int = 6, detach_origin: bool = False):
         super().__init__()
+        # detach_origin: ``velocity`` evaluates the coefficients at the event's trajectory start p WITHOUT differentiating
+        # through the fixed-point solve for p.  The forward value is identical; the gradient stays bounded where the
+        # field is rough (t |grad c| > 1) and the 6-step iteration does not converge (see rethink_math2.md).  Off by default.
+        self.detach_origin = bool(detach_origin)
         self.coeff_grid = coeff_grid                       # (B, 2K, H, W): channels [y_1..y_K, x_1..x_K] (MPCM order)
         self.K, self.basis_kind, self.tile, self.assign, self.n_fp = K, basis_kind, tile, assign, n_fixed_point
         B, C, H, W = coeff_grid.shape
@@ -79,7 +83,11 @@ class PixelTrajectories(Motion):
     def velocity(self, xy, t, b):
         if not self.linear_at_event:
             raise NotImplementedError("per-event velocity only for the degree-1 polynomial prior")
-        p = self.origin(xy, t, b)
+        if self.detach_origin:
+            with torch.no_grad():
+                p = self.origin(xy, t, b)
+        else:
+            p = self.origin(xy, t, b)
         return self._coeff_at(p, b)[:, 0]
 
     # tile trajectories (B, n_t, Hq*Wq, 2) in (x, y), as used by MotionPriorCMax's look-up table

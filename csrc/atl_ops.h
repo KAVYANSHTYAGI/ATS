@@ -69,6 +69,12 @@ torch::Tensor ats_pair_bwd(torch::Tensor gS, torch::Tensor src_y, torch::Tensor 
                            int64_t GW, double h, double tau, double cut, int64_t N);
 torch::Tensor voxel_grid(torch::Tensor pos, torch::Tensor t, torch::Tensor p, torch::Tensor bidx, int64_t B,
                          int64_t C, int64_t H, int64_t W);
+torch::Tensor ats2_pair_fwd(torch::Tensor src, torch::Tensor st, torch::Tensor cs, torch::Tensor axy, torch::Tensor at,
+                            torch::Tensor ag, torch::Tensor self_xy, torch::Tensor sc, int64_t S, int64_t GH,
+                            int64_t GW, std::vector<double> p, torch::Tensor sw, torch::Tensor selfw);
+torch::Tensor ats2_pair_bwd(torch::Tensor anc, torch::Tensor acs, torch::Tensor sg, torch::Tensor src, torch::Tensor st,
+                            torch::Tensor sc, int64_t S, int64_t GH, int64_t GW, std::vector<double> p,
+                            torch::Tensor sw);
 }  // namespace cuda
 #endif
 

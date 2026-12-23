@@ -126,3 +126,90 @@ def test_smoothed_score_has_no_deconvolution_bias():
     smooth = [score(s, True) for s in scales]
     assert scales[max(range(6), key=lambda i: plain[i])] < 1.0        # biased towards contraction
     assert scales[max(range(6), key=lambda i: smooth[i])] == 1.0      # proper
+
+
+# ----------------------------------------------------------------------------------------- det_sources (rethink A3)
+def test_det_sources_matches_bruteforce(trans_sample):
+    """det_sources folds the pixel box into hk = sqrt(h^2 + 1/12): pins the kernel width and the normaliser."""
+    ev = trans_sample.events.subsample(1500)
+    th = torch.tensor([[11.0, -3.5]])
+    m = Translation(1, ev.height, ev.width, mode="linear", init=th)
+    anchors = torch.arange(0, ev.n, 2)
+    h = 1.2
+    o = AnchoredExact(h=h, n_anchors=None, smooth_anchors=False, visibility=False, det_sources=True)
+    l1, _ = o.log_scores(ev, m, anchors)
+    from atl.ops import reference as R
+    from atl.ops import window_counts
+    hk = math.sqrt(h ** 2 + 1.0 / 12.0)
+    v = m.velocity(ev.xy, ev.t, ev.b)
+    S = R.ats_pair_sums(ev.xy, ev.t, v, ev.b, anchors, hk, 1.0, 3.0)
+    Wn = window_counts(ev.t, ev.b, anchors, 1.0).clamp(min=1)
+    l2 = torch.log(o.eps_frac / (ev.height * ev.width) + S / (Wn * 2 * math.pi * hk ** 2))
+    assert torch.allclose(l1, l2, atol=1e-4)
+
+
+def test_det_sources_has_no_source_randomness(trans_sample):
+    ev = trans_sample.events.subsample(1500)
+    anchors = torch.arange(0, ev.n, 3)
+    outs = []
+    for seed in (0, 1):
+        m = Translation(1, ev.height, ev.width, mode="linear", init=torch.tensor([[11.0, -3.5]]))
+        o = AnchoredExact(h=1.0, n_anchors=None, smooth_anchors=False, visibility=False, det_sources=True, seed=seed)
+        l, _ = o.log_scores(ev, m, anchors)
+        l.mean().backward()
+        outs.append((l.detach(), m.theta.grad.clone()))
+    assert torch.allclose(outs[0][0], outs[1][0], atol=1e-6)
+    assert torch.allclose(outs[0][1], outs[1][1], rtol=1e-4, atol=1e-6)
+
+
+def test_det_sources_keeps_optimum_at_truth(trans_sample):
+    ev = trans_sample.events
+    vals = []
+    for h in (-4.0, -1.0, 0.0, 1.0, 4.0):
+        obj = AnchoredExact(h=1.0, n_anchors=None, seed=0, det_sources=True)
+        m = TranslationZoom(1, ev.height, ev.width, mode="linear", init=torch.tensor([[12.0, -4.0, h]]))
+        vals.append(float(obj(ev, m)["score"]))
+    assert max(range(5), key=lambda i: vals[i]) == 2, vals
+
+
+def test_det_sources_is_default_off():
+    assert AnchoredExact().det_sources is False
+
+
+# ----------------------------------------------------------------------------------------- detach_origin (rethink A6)
+def _rough_vs_smooth_grads(sigma):
+    """Gradient of the exact ATS score w.r.t. a per-tile coefficient grid (K=1), with / without detach_origin."""
+    torch.manual_seed(0)
+    H, W = 64, 80
+    ev = simulate("translation", [10.0, -3.0], H=H, W=W, n_steps=60, seed=3, max_events=3000, n_shapes=10).events
+    base = torch.zeros(1, 2, H, W)
+    base[:, 1] = 10.0; base[:, 0] = -3.0                           # channels [y ; x] (MPCM order)
+    noise = sigma * torch.randn(1, 2, H // 4 + 1, W // 4 + 1)
+    noise = torch.nn.functional.interpolate(noise, size=(H, W), mode="nearest")
+    out = {}
+    for det in (False, True):
+        c = (base + noise).clone().requires_grad_(True)
+        m = PixelTrajectories(c, K=1, detach_origin=det)
+        o = AnchoredExact(h=1.0, n_anchors=None, smooth_anchors=False, dequantize=False, visibility=False)
+        ls, _ = o.log_scores(ev, m)
+        ls.mean().backward()
+        out[det] = (c.grad.clone(), float(ls.mean().detach()))
+    return out
+
+
+def test_detach_origin_forward_identical_and_smooth_gradient_matches():
+    r = _rough_vs_smooth_grads(0.0)
+    assert abs(r[False][1] - r[True][1]) < 1e-6                     # forward value unchanged
+    g1, g2 = r[False][0].flatten(), r[True][0].flatten()
+    cos = float(torch.dot(g1, g2) / (g1.norm() * g2.norm() + 1e-30))
+    assert cos > 0.98, cos                                          # smooth field: same direction
+
+
+def test_detach_origin_bounds_gradient_on_rough_field():
+    r = _rough_vs_smooth_grads(16.0)
+    n_full, n_det = float(r[False][0].norm()), float(r[True][0].norm())
+    assert n_full > 100 * n_det, (n_full, n_det)                   # measured 2.3e1 vs 4.9e-3 (ratio ~4800)
+
+
+def test_detach_origin_default_off():
+    assert PixelTrajectories(torch.zeros(1, 2, 8, 8), K=1).detach_origin is False

@@ -5,7 +5,7 @@ __pycache__/
 build/
 runs/
 outputs/
-data/
+/data/
 *.ckpt
 .pytest_cache/
 atl.egg-info/

@@ -101,11 +101,17 @@ class EventPacket:
         u = torch.rand(self.n, generator=generator, device="cpu").to(self.device)
         return self.select(u < frac), self.select(u >= frac)
 
-    def subsample(self, k: int, generator: Optional[torch.Generator] = None) -> "EventPacket":
-        """Uniform random subset of ``k`` events (order preserved)."""
+    def subsample(self, k: int, generator: Optional[torch.Generator] = None, on_device: bool = False) -> "EventPacket":
+        """Uniform random subset of ``k`` events (order preserved).
+
+        ``on_device=True`` draws the permutation on the packet's own (CUDA) device: same distribution, but ~100x
+        faster than a CPU ``randperm`` over millions of events (only used when no explicit ``generator`` is given)."""
         if self.n <= k:
             return self
-        idx = torch.randperm(self.n, generator=generator, device="cpu")[:k].to(self.device)
+        if on_device and generator is None and self.device.type == "cuda":
+            idx = torch.randperm(self.n, device=self.device)[:k]
+        else:
+            idx = torch.randperm(self.n, generator=generator, device="cpu")[:k].to(self.device)
         idx, _ = torch.sort(idx)
         return self.select(idx)
 
