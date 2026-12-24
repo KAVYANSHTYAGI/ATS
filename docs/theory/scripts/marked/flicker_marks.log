@@ -1,0 +1,28 @@
+polarity stationary
+  u=  0 chain-rule residual -1.8e-15 | margin unmarked 0.0000 marked 0.0000 | KL_mark at theta -0.0000
+  u=  2 chain-rule residual -1.8e-15 | margin unmarked 0.0015 marked 0.0048 | KL_mark at theta 0.0033
+  u=  5 chain-rule residual -8.9e-16 | margin unmarked 0.0086 marked 0.0268 | KL_mark at theta 0.0182
+  u= 20 chain-rule residual +8.9e-16 | margin unmarked 0.0568 marked 0.1456 | KL_mark at theta 0.0889
+polarity alternating n=5
+  u=  0 chain-rule residual -8.9e-16 | margin unmarked 0.0000 marked 0.0000 | KL_mark at theta 0.0919
+  u=  2 chain-rule residual -8.9e-16 | margin unmarked 0.0025 marked 0.0056 | KL_mark at theta 0.0950
+  u=  5 chain-rule residual -8.9e-16 | margin unmarked 0.0134 marked 0.0289 | KL_mark at theta 0.1073
+  u= 20 chain-rule residual -8.9e-16 | margin unmarked 0.0713 marked 0.1436 | KL_mark at theta 0.1642
+uniform density, varying polarity share: margin unmarked 0.00e+00, marked 0.0088
+--- (a) travelling polarity wave, uniform total density
+a=0.3 n=1 u=2: 0.00016 vs 0.00016 ; u=5: 0.00121 vs 0.00121 ; u=24: 0.02237 vs 0.02212 ; u=25: 0.02240 vs 0.02215  unmarked gain 0.0e+00
+a=0.3 n=3 u=2: 0.00002 vs 0.00002 ; u=5: 0.00010 vs 0.00010 ; u=74: 0.02213 vs 0.02189 ; u=75: 0.02240 vs 0.02215  unmarked gain 0.0e+00
+a=0.3 n=10 u=2: 0.00000 vs 0.00000 ; u=5: 0.00001 vs 0.00001 ; u=245: 0.01958 vs 0.01938 ; u=250: 0.02240 vs 0.02215  unmarked gain 0.0e+00
+a=1.0 n=1 u=2: 0.00182 vs 0.00182 ; u=5: 0.01355 vs 0.01346 ; u=24: 0.29904 vs 0.24576 ; u=25: 0.29962 vs 0.24608  unmarked gain 0.0e+00
+a=1.0 n=3 u=2: 0.00018 vs 0.00018 ; u=5: 0.00110 vs 0.00110 ; u=74: 0.29455 vs 0.24318 ; u=75: 0.29962 vs 0.24608  unmarked gain 0.0e+00
+a=1.0 n=10 u=2: 0.00002 vs 0.00002 ; u=5: 0.00009 vs 0.00009 ; u=245: 0.25106 vs 0.21536 ; u=250: 0.29962 vs 0.24608  unmarked gain 0.0e+00
+1-log2 = 0.3068528194400547
+--- (b) steady textured edges + lamp area with ON/OFF antiphase bursts, phase lag across scene, 60% lamp events
+lag 0.0 n= 1 | marked best u -0.200 gain 2.6e-04 | unmarked +0.000 0.0e+00 | mark price at truth 0.362 | ['u=1 margin M 0.0073 U 0.0058', 'u=5 margin M 0.1084 U 0.0815'] | bound violations 0
+lag 0.0 n= 2 | marked best u -0.100 gain 6.2e-05 | unmarked +0.000 0.0e+00 | mark price at truth 0.362 | ['u=1 margin M 0.0071 U 0.0057', 'u=5 margin M 0.1026 U 0.0803'] | bound violations 0
+lag 0.0 n= 5 | marked best u -0.025 gain 8.8e-06 | unmarked +0.000 0.0e+00 | mark price at truth 0.362 | ['u=1 margin M 0.0070 U 0.0057', 'u=5 margin M 0.1010 U 0.0800'] | bound violations 0
+lag 0.0 n=10 | marked best u -0.025 gain 2.1e-06 | unmarked +0.000 0.0e+00 | mark price at truth 0.362 | ['u=1 margin M 0.0070 U 0.0057', 'u=5 margin M 0.1007 U 0.0799'] | bound violations 0
+lag 1.0 n= 1 | marked best u +0.150 gain 1.7e-04 | unmarked +0.075 4.0e-05 | mark price at truth 0.362 | ['u=1 margin M 0.0067 U 0.0047', 'u=5 margin M 0.0932 U 0.0744'] | bound violations 0
+lag 1.0 n= 2 | marked best u +0.075 gain 4.2e-05 | unmarked +0.050 9.7e-06 | mark price at truth 0.362 | ['u=1 margin M 0.0069 U 0.0052', 'u=5 margin M 0.0992 U 0.0775'] | bound violations 0
+lag 1.0 n= 5 | marked best u +0.025 gain 6.5e-06 | unmarked +0.025 1.2e-06 | mark price at truth 0.362 | ['u=1 margin M 0.0070 U 0.0055', 'u=5 margin M 0.1005 U 0.0790'] | bound violations 0
+lag 1.0 n=10 | marked best u +0.025 gain 9.8e-07 | unmarked +0.000 0.0e+00 | mark price at truth 0.362 | ['u=1 margin M 0.0070 U 0.0056', 'u=5 margin M 0.1007 U 0.0795'] | bound violations 0

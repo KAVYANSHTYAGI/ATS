@@ -1,0 +1,5 @@
+  s,k=photometric_error(ev,M,L[None]); (s/k).backward(); return 'loss/C %.3f |dL| %.2e |dv| %.2e'%(float(s/k)/.2,L.grad.norm(),v.grad.norm())
+v=0, image const  loss/C 1.000 |dL| 0.00e+00 |dv| 0.00e+00
+v=0, image random loss/C 1.000 |dL| 0.00e+00 |dv| 2.15e-03
+v!=0, image const loss/C 1.000 |dL| 4.30e-02 |dv| 0.00e+00
+v!=0, random      loss/C 0.995 |dL| 4.30e-02 |dv| 3.02e-03

@@ -8,4 +8,4 @@
 | `dsec/` | real-DSEC per-window comparison | `exp_dsec_modelbased.py` |
 | `logs/` | raw logs of the F6 runs | |
 
-Interpretation: [`../docs/EXPERIMENTS.md`](../docs/EXPERIMENTS.md).
+Interpretation: [`../docs/archive/EXPERIMENTS.md`](../docs/archive/EXPERIMENTS.md).

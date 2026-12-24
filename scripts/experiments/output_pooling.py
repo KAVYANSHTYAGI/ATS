@@ -1,3 +1,5 @@
+"""Does average-pooling the predicted flow (no retraining) change validation error?
+Use: python output_pooling.py DATA_ROOT name=checkpoint.pt ..."""
 import sys, numpy as np, torch, torch.nn.functional as F
 from atl.data.dsec import VAL_SEQS, DSECFlowDataset, collate
 from atl.models import UNet

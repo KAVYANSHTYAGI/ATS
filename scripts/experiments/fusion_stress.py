@@ -1,4 +1,4 @@
-"""T2 label-free per-tile fusion of two flow networks and T3 mini-batch behaviour of the losses (real DSEC windows)."""
+"""S1 stress test of the tile-by-tile mixing of two networks (T2c), with an older third network.  Result: claim not kept."""
 import argparse, json
 import numpy as np
 import torch

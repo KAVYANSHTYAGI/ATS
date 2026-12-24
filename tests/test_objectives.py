@@ -1,3 +1,4 @@
+"""Motion models and losses: group and inversion properties, collapse behaviour, properness of the anchored score, file formats."""
 import math
 
 import numpy as np

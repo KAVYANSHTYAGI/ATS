@@ -1,0 +1,10 @@
+W1223 19:00:10.046000 940758 site-packages/torch/utils/cpp_extension.py:140] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+[KeOps] Warning : CUDA was detected, but driver API could not be initialized. Switching to CPU only.
+1. ramp, true v=(20,0): loss/C
+   v (20, 0) image ramp (0.1, 0) 0.0000
+   v (0, 20) image ramp (0, 0.1) 0.0000
+   v (-20, 0) image ramp (-0.1, 0) 0.0000
+   v (5, 5) image ramp (0.2, 0.2) 0.0000
+   v (0, 0) image ramp (0.1, 0) 1.0000
+2. one usable pair per pixel, random polarity and times, image = fixed ramp along y unrelated to anything
+   loss/C 1.02e-06  (zero flow: 1.000)

@@ -1,4 +1,4 @@
-"""T1b (symmetric): each network vs the same network with GT pasted in at labelled pixels.  Do alignment losses prefer the true motion on real DSEC windows?  (CPU or GPU; no training.)"""
+"""T1b: on validation windows, does each loss prefer a network's flow or the same flow with ground truth pasted in?"""
 import argparse, json
 import numpy as np
 import torch

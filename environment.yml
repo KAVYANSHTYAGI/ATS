@@ -36,7 +36,7 @@ dependencies:
   - gcc_linux-64=13.4.0
   - gxx_impl_linux-64=13.4.0
   - gxx_linux-64=13.4.0
-  - kernel-headers_linux-64=6.12.0
+  - conda-forge::kernel-headers_linux-64=6.12.0   # must be conda-forge: the other build lays out libm differently
   - ld_impl_linux-64=2.44
   - libexpat=2.10.0
   - libffi=3.4.8
@@ -60,7 +60,7 @@ dependencies:
   - python=3.10.22
   - readline=8.3
   - sqlite=3.54.1
-  - sysroot_linux-64=2.39
+  - conda-forge::sysroot_linux-64=2.39            # and the CUDA kernels then fail to link
   - tk=8.6.15
   - tzdata=2026c
   - wheel=0.48.0

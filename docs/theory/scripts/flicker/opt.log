@@ -1,0 +1,19 @@
+W1222 18:25:39.300000 1425505 site-packages/torch/utils/cpp_extension.py:140] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+[KeOps] Warning : CUDA was detected, but driver API could not be initialized. Switching to CPU only.
+scene | loss | start error (dy,dx) | final EPE px | full focus loss end-truth (<0: loss prefers wrong) | ATS truth-end (>0 truth)
+edges | focus | (0.0, 0.0) | 3.52 | -0.0730 | +0.0210
+edges | focus | (0.0, 8.0) | 5.07 | -0.0566 | +0.0475
+edges | ats | (0.0, 0.0) | 1.37 | -0.0078 | -0.0060
+edges | ats | (0.0, 8.0) | 1.18 | -0.0019 | -0.0051
+edges+flicker5 | focus | (0.0, 0.0) | 13.32 | -0.0351 | +0.2488
+edges+flicker5 | focus | (0.0, 8.0) | 17.35 | -0.0451 | +0.3880
+edges+flicker5 | ats | (0.0, 0.0) | 0.50 | +0.0010 | +0.0041
+edges+flicker5 | ats | (0.0, 8.0) | 0.49 | +0.0010 | +0.0040
+edges+flicker5 no100Hz | focus | (0.0, 0.0) | 13.81 | -0.0265 | +0.2952
+edges+flicker5 no100Hz | focus | (0.0, 8.0) | 12.88 | -0.0256 | +0.2370
+edges+flicker5 no100Hz | ats | (0.0, 0.0) | 0.44 | +0.0014 | +0.0037
+edges+flicker5 no100Hz | ats | (0.0, 8.0) | 0.45 | +0.0014 | +0.0037
+edges+uniform5 | focus | (0.0, 0.0) | 13.98 | -0.0247 | +0.0721
+edges+uniform5 | focus | (0.0, 8.0) | 15.52 | -0.0178 | +0.0745
+edges+uniform5 | ats | (0.0, 0.0) | 10.34 | +0.0046 | -0.0010
+edges+uniform5 | ats | (0.0, 8.0) | 7.04 | +0.0052 | -0.0005

@@ -1,0 +1,9 @@
+seq group | tiles | events/px/pol median | nearest-neighbour Fano (1=Poisson, removes smooth texture) q25/50/75 | empty-pixel share | share of events in the on-phase half period per polarity | burst-pattern corr at zero lag between consecutive bursts
+zurich_city_09_a flick 3018 | 3.80 | 0.80 0.95 1.14 | 0.09 | 0.97 | 0.18
+zurich_city_09_a other 651 | 1.73 | 0.46 0.57 0.74 | 0.33 | 0.63 | 0.22
+zurich_city_10_a flick 2605 | 2.91 | 0.74 0.96 1.19 | 0.13 | 0.93 | 0.21
+zurich_city_10_a other 1454 | 2.08 | 0.45 0.55 0.67 | 0.25 | 0.57 | 0.13
+zurich_city_10_b flick 4471 | 4.84 | 0.85 1.03 1.22 | 0.05 | 0.96 | 0.21
+zurich_city_10_b other 623 | 2.78 | 0.48 0.60 0.82 | 0.25 | 0.65 | 0.24
+zurich_city_05_b other 3448 | 3.30 | 0.60 0.77 1.01 | 0.15 | 0.52 | 0.21
+zurich_city_11_c other 2797 | 3.00 | 0.56 0.74 0.98 | 0.17 | 0.53 | 0.22

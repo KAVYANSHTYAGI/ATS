@@ -1,4 +1,4 @@
-"""T2 label-free per-tile fusion of two flow networks and T3 mini-batch behaviour of the losses (real DSEC windows)."""
+"""T2 / T3: mix two flow networks tile by tile using a label-free score, and compare how losses behave on mini-batches."""
 import argparse, json
 import numpy as np
 import torch

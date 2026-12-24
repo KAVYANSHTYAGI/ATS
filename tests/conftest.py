@@ -1,3 +1,4 @@
+"""Pytest setup: make the repository importable without installing it."""
 import os
 import sys
 

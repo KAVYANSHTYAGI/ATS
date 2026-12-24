@@ -1,5 +1,8 @@
 # C++/CUDA kernels
 
+This page describes the first kernels. Training now uses the second-generation pair kernel in `csrc/atl_cuda_pairs.cu`
+(its design is in the comment at the top of that file); `ATL_PAIR_KERNEL=1` selects the first one.
+
 Source: `csrc/atl_ops.h` (declarations and layouts), `csrc/atl_cpu.cpp` (OpenMP + bindings), `csrc/atl_cuda.cu`
 (CUDA).
 

@@ -1,4 +1,4 @@
-"""T2 label-free per-tile fusion of two flow networks and T3 mini-batch behaviour of the losses (real DSEC windows)."""
+"""T2c: as local_scores.py, with the corrected local score of Theorem F3(c).  Passed on validation, failed later (S1, S2)."""
 import argparse, json
 import numpy as np
 import torch

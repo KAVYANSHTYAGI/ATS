@@ -1,0 +1,19 @@
+beta .8, cycles n: best wrong speed (px/window), gain over truth (nats), Gamma=KL price at truth
+burst 0.5 worst phase: u*=-0.20 gain=0.00001 Gamma=0.0608
+burst 1 worst phase: u*=-0.20 gain=0.00001 Gamma=0.0608
+burst 1.5 worst phase: u*=0.00 gain=0.00000 Gamma=0.0608
+burst 2 worst phase: u*=0.00 gain=0.00000 Gamma=0.0608
+burst 3 worst phase: u*=0.00 gain=0.00000 Gamma=0.0608
+burst 5 worst phase: u*=0.00 gain=0.00000 Gamma=0.0608
+burst 10 worst phase: u*=0.00 gain=0.00000 Gamma=0.0608
+burst 10.5 worst phase: u*=0.00 gain=0.00000 Gamma=0.0608
+burst 20 worst phase: u*=0.00 gain=0.00000 Gamma=0.0608
+sin 0.5 worst phase: u*=0.10 gain=0.00000 Gamma=0.0195
+sin 1 worst phase: u*=0.10 gain=0.00000 Gamma=0.0195
+sin 1.5 worst phase: u*=0.00 gain=0.00000 Gamma=0.0138
+sin 2 worst phase: u*=0.00 gain=0.00000 Gamma=0.0195
+sin 3 worst phase: u*=0.00 gain=0.00000 Gamma=0.0195
+sin 5 worst phase: u*=0.00 gain=0.00000 Gamma=0.0195
+sin 10 worst phase: u*=0.00 gain=0.00000 Gamma=0.0195
+sin 10.5 worst phase: u*=0.00 gain=0.00000 Gamma=0.0188
+sin 20 worst phase: u*=0.00 gain=0.00000 Gamma=0.0195

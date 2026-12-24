@@ -33,7 +33,7 @@ from ..core.events import EventPacket
 
 H_DSEC, W_DSEC = 480, 640
 
-# MotionPriorCMax / DSEC splits.  VAL follows docs/ATTACK_SURFACE.md.  TRAIN defaults to every DSEC train
+# MotionPriorCMax / DSEC splits.  VAL is our fixed day split.  TRAIN defaults to every DSEC train
 # sequence except VAL (override via the ``seqs`` argument): the exact list the paper used was not recoverable.
 VAL_SEQS = ["zurich_city_05_b", "zurich_city_11_c"]
 TRAIN_SEQS = ["interlaken_00_c", "interlaken_00_d", "interlaken_00_e", "interlaken_00_f", "interlaken_00_g",

@@ -1,5 +1,4 @@
 # Tests
 
-Run with `pytest -q`. There are the test suite:
-* `test_ops.py`: kernels vs pure-torch references, values and gradients; runs on CUDA too when available;
-* `test_objectives.py`: motion, objectives, properness, I/O.
+`python -m pytest -q` (about 2 minutes on a GPU). On a GPU machine nothing should be skipped. The first line of each
+`test_*.py` file says what it guards.

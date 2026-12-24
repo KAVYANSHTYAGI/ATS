@@ -1,0 +1,6 @@
+W1223 22:13:46.685000 2021936 site-packages/torch/utils/cpp_extension.py:140] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+zurich_city_09_a GT flow TV mean 0.133 median 0.055 | 10*TV 1.33 | 1/G zero, median-GT flow: 1.251 1.241
+zurich_city_10_b GT flow TV mean 0.090 median 0.037 | 10*TV 0.90 | 1/G zero, median-GT flow: 1.232 1.200
+zurich_city_01_a GT flow TV mean 0.164 median 0.069 | 10*TV 1.64 | 1/G zero, median-GT flow: 1.200 1.168
+zurich_city_02_a GT flow TV mean 0.105 median 0.037 | 10*TV 1.05 | 1/G zero, median-GT flow: 1.129 1.007
+thun_00_a GT flow TV mean 0.177 median 0.066 | 10*TV 1.77 | 1/G zero, median-GT flow: 1.428 1.415

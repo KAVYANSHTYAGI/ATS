@@ -1,0 +1,7 @@
+W1222 18:21:30.265000 1403174 site-packages/torch/utils/cpp_extension.py:140] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+[KeOps] Warning : CUDA was detected, but driver API could not be initialized. Switching to CPU only.
+error dx px/window: ratio of E[1/G] wrong/truth, variance ratio, ATS truth-wrong nats
+squares-burst 2: 1.004 1.00 +0.005 | 5: 1.005 0.98 +0.025 | 10: 1.008 0.94 +0.067 | 20: 1.011 0.86 +0.160 | 30: 1.022 0.78 +0.262 | 45: 1.044 0.64 +0.420 | 70: 1.144 0.45 +0.630
+squares-shuffle 2: 0.960 1.00 +0.005 | 5: 0.900 0.98 +0.026 | 10: 0.872 0.94 +0.071 | 20: 0.879 0.86 +0.164 | 30: 0.887 0.78 +0.265 | 45: 0.918 0.65 +0.423 | 70: 0.987 0.45 +0.632
+squares-poisson-burst 2: 1.001 1.00 +0.004 | 5: 1.007 0.98 +0.024 | 10: 1.016 0.94 +0.065 | 20: 1.043 0.86 +0.157 | 30: 1.059 0.78 +0.258 | 45: 1.079 0.65 +0.417 | 70: 1.128 0.45 +0.627
+edge lines 2: 1.009 0.96 +0.040 | 5: 1.099 0.86 +0.159 | 10: 1.193 0.77 +0.314 | 20: 1.229 0.72 +0.498 | 30: 1.215 0.70 +0.617 | 45: 1.175 0.67 +0.748 | 70: 0.958 0.64 +0.916

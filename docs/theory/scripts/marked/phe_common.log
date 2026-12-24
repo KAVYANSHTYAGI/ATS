@@ -1,0 +1,6 @@
+offset spread 0.0 width 40 ev/px 38.0 v=12:0.963 v=17:0.962 v=30:0.959 v=41:0.962 zigzag30: 0.546
+offset spread 0.0 width 120 ev/px 38.0 v=12:0.972 v=17:0.963 v=30:0.961 v=41:0.962 zigzag30: 0.639
+offset spread 0.25 width 40 ev/px 38.4 v=12:0.980 v=17:0.978 v=30:0.963 v=41:0.969 zigzag30: 0.558
+offset spread 0.25 width 120 ev/px 38.5 v=12:0.979 v=17:0.979 v=30:0.973 v=41:0.975 zigzag30: 0.646
+offset spread 1.0 width 40 ev/px 29.0 v=12:0.975 v=17:0.964 v=30:0.944 v=41:0.937 zigzag30: 0.550
+offset spread 1.0 width 120 ev/px 28.3 v=12:0.973 v=17:0.970 v=30:0.954 v=41:0.951 zigzag30: 0.657

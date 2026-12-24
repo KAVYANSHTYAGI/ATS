@@ -1,4 +1,4 @@
-"""T1b (symmetric): each network vs the same network with GT pasted in at labelled pixels.  Do alignment losses prefer the true motion on real DSEC windows?  (CPU or GPU; no training.)"""
+"""M1: on failing night windows, does each loss prefer the official network's wrong flow to the same flow with ground truth pasted in?"""
 import argparse, json
 import numpy as np
 import torch

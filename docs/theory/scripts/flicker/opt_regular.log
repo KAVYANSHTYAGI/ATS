@@ -1,0 +1,13 @@
+W1222 18:22:21.705000 1407689 site-packages/torch/utils/cpp_extension.py:140] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+[KeOps] Warning : CUDA was detected, but driver API could not be initialized. Switching to CPU only.
+scene | loss | start error (dy,dx) | final EPE px | full focus loss end-truth (<0: loss prefers wrong) | ATS truth-end (>0 truth)
+edges | focus | (0.0, 0.0) | 3.48 | -0.0718 | +0.0181
+edges | focus | (0.0, 8.0) | 5.06 | -0.0571 | +0.0495
+edges | ats | (0.0, 0.0) | 1.38 | -0.0079 | -0.0061
+edges | ats | (0.0, 8.0) | 1.19 | -0.0018 | -0.0051
+edges+flicker5 | focus | (0.0, 0.0) | 18.17 | -0.0770 | +0.3478
+edges+flicker5 | focus | (0.0, 8.0) | 19.59 | -0.0973 | +0.3890
+edges+flicker5 | ats | (0.0, 0.0) | 0.41 | +0.0016 | +0.0029
+edges+flicker5 | ats | (0.0, 8.0) | 0.40 | +0.0015 | +0.0030
+edges+flicker5 no100Hz | focus | (0.0, 0.0) | 16.89 | -0.0773 | +0.2997
+Terminated                 ( ulimit -v 40000000; nice -n 19 /home/tyagi/miniconda3/envs/atl/bin/python "$@" )

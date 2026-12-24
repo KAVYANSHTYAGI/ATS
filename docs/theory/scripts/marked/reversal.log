@@ -1,0 +1,9 @@
+alpha 0.5 one bar: marked gain of jump 0.3466 (H_b=0.6931, half 0.3466); unmarked -0.3466; curvature marked/unmarked 0.250 vs 0.250
+alpha 0.5 grating: marked gain of jump 0.6931 (H_b=0.6931, half 0.3466); unmarked 0.0000; curvature marked/unmarked 0.250 vs 0.250
+alpha 0.25 one bar: marked gain of jump 0.2812 (H_b=0.5623, half 0.2812); unmarked -0.2812; curvature marked/unmarked 0.438 vs 0.438
+alpha 0.25 grating: marked gain of jump 0.5623 (H_b=0.5623, half 0.2812); unmarked 0.0000; curvature marked/unmarked 0.438 vs 0.438
+turn 5 deg at mid-window, isotropic edges: polarity price 0.0010 (phi^2/8=0.0010), rate-change price (both scores) 0.0032
+turn 10 deg at mid-window, isotropic edges: polarity price 0.0038 (phi^2/8=0.0038), rate-change price (both scores) 0.0100
+turn 30 deg at mid-window, isotropic edges: polarity price 0.0339 (phi^2/8=0.0343), rate-change price (both scores) 0.0524
+turn 90 deg at mid-window, isotropic edges: polarity price 0.2767 (phi^2/8=0.3084), rate-change price (both scores) 0.1398
+turn 180 deg at mid-window, isotropic edges: polarity price 0.6931 (phi^2/8=1.2337), rate-change price (both scores) -0.0000

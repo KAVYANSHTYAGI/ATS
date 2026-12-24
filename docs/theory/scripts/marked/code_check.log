@@ -1,0 +1,4 @@
+W1223 18:57:47.019000 927913 site-packages/torch/utils/cpp_extension.py:140] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+[KeOps] Warning : CUDA was detected, but driver API could not be initialized. Switching to CPU only.
+marked max |code - formula| = 1.9073486328125e-06
+unmarked max |code - formula| = 1.7255568504333496

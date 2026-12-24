@@ -1,0 +1,26 @@
+A) rigorous-threshold constants: T=mean|grad E I|/lam per t_ref; lam* = 8? (Cauchy-Schwarz) (2 sqrt(kap m2)/T)^2 
+32 2.0 lut4 T [0.409 0.222 0.298 0.444 0.407] pointwise lam* [16.5 76.7 47.7 19.1 16.7] t_ref-averaged lam* 30.5
+32 2.0 lut1 T [0.256 0.137 0.138 0.214 0.204] pointwise lam* [ 42.1 201.4 223.9  82.7  66.5] t_ref-averaged lam* 106.6
+32 4.0 lut4 T [0.464 0.622 0.799 0.478 0.444] pointwise lam* [12.8  9.8  6.6 16.6 14. ] t_ref-averaged lam* 11.9
+32 4.0 lut1 T [0.375 0.465 0.468 0.431 0.445] pointwise lam* [19.7 17.5 19.3 20.4 14. ] t_ref-averaged lam* 18.0
+64 0.9 lut4 T [0.321 0.295 0.289 0.283 0.306] pointwise lam* [26.9 43.6 50.7 47.2 29.6] t_ref-averaged lam* 38.1
+64 0.9 lut1 T [0.146 0.119 0.094 0.12  0.145] pointwise lam* [129.4 269.  478.5 260.6 131.8] t_ref-averaged lam* 228.9
+64 2.0 lut4 T [0.51  0.365 0.374 0.51  0.466] pointwise lam* [10.6 28.3 30.2 14.5 12.7] t_ref-averaged lam* 17.8
+64 2.0 lut1 T [0.302 0.288 0.329 0.402 0.347] pointwise lam* [30.3 45.5 39.2 23.4 23. ] t_ref-averaged lam* 31.3
+64 4.0 lut4 T [0.624 0.759 0.72  0.448 0.386] pointwise lam* [ 7.1  6.6  8.2 18.8 18.6] t_ref-averaged lam* 11.3
+64 4.0 lut1 T [0.599 0.832 0.576 0.319 0.322] pointwise lam* [ 7.7  5.5 12.8 37.1 26.6] t_ref-averaged lam* 15.9
+96 2.0 lut4 T [0.381 0.354 0.368 0.412 0.319] pointwise lam* [19.1 30.1 31.2 22.3 27.2] t_ref-averaged lam* 25.5
+96 2.0 lut1 T [0.284 0.304 0.331 0.361 0.267] pointwise lam* [34.3 41.  38.8 29.1 38.9] t_ref-averaged lam* 36.3
+B) violations of the Poisson model, lam=4: focus ratio to ZERO motion | ATS zero minus cand (h=1)
+poisson-real {'zero': np.float64(1.0), 'translate(10,4)': np.float64(1.001), 'herd64/.9': np.float64(0.906), 'herd64/2': np.float64(0.809)} | ATS {'translate(10,4)': 0.0015, 'herd64/.9': 0.0288, 'herd64/2': 0.1328}
+integer {'zero': np.float64(1.0), 'translate(10,4)': np.float64(1.146), 'herd64/.9': np.float64(1.015), 'herd64/2': np.float64(0.901)} | ATS {'translate(10,4)': -0.0007, 'herd64/.9': 0.0314, 'herd64/2': 0.1371}
+regular {'zero': np.float64(1.0), 'translate(10,4)': np.float64(1.114), 'herd64/.9': np.float64(0.914), 'herd64/2': np.float64(0.773)} | ATS {'translate(10,4)': -0.0003, 'herd64/.9': 0.0251, 'herd64/2': 0.1251}
+fpn0.05 {'zero': np.float64(1.0), 'translate(10,4)': np.float64(1.201), 'herd64/.9': np.float64(1.072), 'herd64/2': np.float64(0.968)} | ATS {'translate(10,4)': 0.0031, 'herd64/.9': 0.0311, 'herd64/2': 0.1284}
+fpn0.3 {'zero': np.float64(1.0), 'translate(10,4)': np.float64(1.483), 'herd64/.9': np.float64(1.268), 'herd64/2': np.float64(1.191)} | ATS {'translate(10,4)': 0.0074, 'herd64/.9': 0.0359, 'herd64/2': 0.1359}
+fpn1.0 {'zero': np.float64(1.0), 'translate(10,4)': np.float64(1.811), 'herd64/.9': np.float64(1.472), 'herd64/2': np.float64(1.484)} | ATS {'translate(10,4)': 0.026, 'herd64/.9': 0.0484, 'herd64/2': 0.1558}
+C) polarity merge and thinning, herd64/2 vs zero, lam=2: focus ratio
+keep 1 {'split': np.float64(0.8285), 'merged': np.float64(0.7318)}
+keep 0.5 {'split': np.float64(0.9033), 'merged': np.float64(0.8297)}
+keep 0.25 {'split': np.float64(0.9438), 'merged': np.float64(0.8903)}
+keep 0.1 {'split': np.float64(0.9774), 'merged': np.float64(0.9486)}
+keep 0.05 {'split': np.float64(0.9856), 'merged': np.float64(0.9694)}

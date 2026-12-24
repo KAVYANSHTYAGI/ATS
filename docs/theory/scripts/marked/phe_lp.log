@@ -1,0 +1,21 @@
+3. 1-D, min over images, loss/C (true v = 12)
+  texture         events/px 5.4 v=-30:0.771 v=-12:0.843 v=0:1.000 v=3:0.616 v=6:0.400 v=9:0.187 v=12:0.012 v=15:0.178 v=20:0.444 v=30:0.668 v=45:0.727
+  ramp            events/px 1.6 v=-30:0.000 v=-12:0.000 v=0:1.000 v=3:0.000 v=6:0.000 v=9:0.000 v=12:0.000 v=15:0.000 v=20:0.000 v=30:0.000 v=45:0.000
+  texture+flicker n=10 A=0.15 events/px 10.5 v=-30:0.819 v=-12:0.853 v=0:1.000 v=3:0.761 v=6:0.640 v=9:0.496 v=12:0.450 v=15:0.506 v=20:0.658 v=30:0.777 v=45:0.806
+  texture+flicker n=3 A=0.3 events/px 12.1 v=-30:0.869 v=-12:0.897 v=0:1.000 v=3:0.887 v=6:0.862 v=9:0.811 v=12:0.783 v=15:0.799 v=20:0.835 v=30:0.838 v=45:0.812
+4. static scene (true v = 0) under a lamp
+  lamp n=10 events/px 10.1 v=-30:0.622 v=-12:0.909 v=0:1.000 v=3:0.905 v=6:0.909 v=9:0.910 v=12:0.908 v=15:0.886 v=20:0.805 v=30:0.600 v=45:0.772
+     zigzag flow +-20, period 2.0 px: 0.701
+     zigzag flow +-30, period 3.0 px: 0.175
+     zigzag flow +-60, period 6.0 px: 0.138
+     isolated pixel:  v=0:1.000 v=10:0.796 v=20:0.000 v=30:0.000 v=60:0.000
+  lamp n=3 events/px 2.2 v=-30:0.385 v=-12:0.378 v=0:1.000 v=3:0.758 v=6:0.564 v=9:0.372 v=12:0.362 v=15:0.342 v=20:0.389 v=30:0.362 v=45:0.212
+     zigzag flow +-20, period 6.7 px: 0.155
+     zigzag flow +-30, period 10.0 px: 0.100
+     zigzag flow +-60, period 20.0 px: 0.000
+     isolated pixel:  v=0:1.000 v=10:0.000 v=20:0.000 v=30:0.000 v=60:0.000
+5. rigid wrong flow v=30, n=10 lamp, true v=0: effect of the width of the lit area
+     width 30: v=30 0.816  v=12 0.925  zigzag +-30 0.173
+     width 60: v=30 0.810  v=12 0.918  zigzag +-30 0.240
+     width 120: v=30 0.783  v=12 0.933  zigzag +-30 0.266
+     width 240: v=30 0.742  v=12 0.928  zigzag +-30 0.281

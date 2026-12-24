@@ -27,7 +27,8 @@ Design rules:
 * **Kernels are stateless and layout-documented.** Python builds plans (sorting, hashing) with torch ops, so they
   work on CPU and GPU. C++/CUDA does only the hot loops, and each has a pure-torch reference used in tests.
 * **Every comparison is controlled.** In training only `loss.name` differs between baseline and ours
-  (`configs/dsec_mpcm.yaml` vs `configs/dsec_ats.yaml`).
+  (`configs/dsec_mpcm.yaml` vs `configs/dsec_ats.yaml`). The full-run configs also differ in
+  a few method settings, listed in `docs/RUNNING.md`.
 
 ## 2. Data flow
 
@@ -110,7 +111,7 @@ atl.objectives.build(name, **kw)                        # registry: cmax_var, cm
 1. Return dict items with `x, y, t (∈[0,1]), p (±1), name, seq, file_index, duration` (+ `flow`, `valid` if
    labelled).
 2. Reuse `atl.data.dsec.collate(items, H=..., W=...)`.
-3. Add a branch to `atl.train.trainer.build_datasets`.
+3. Register a factory in `atl/data/registry.py` (or set `dataset: "my_module:factory"`).
 
 **A new kernel.**
 1. Add the CPU loop to `csrc/atl_cpu.cpp` and the mirrored CUDA kernel to `csrc/atl_cuda.cu`; declare both in

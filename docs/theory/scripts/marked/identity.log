@@ -1,0 +1,11 @@
+polarity stationary
+  u=  0 chain-rule residual -1.8e-15 | margin unmarked 0.0000 marked 0.0000 | KL_mark at theta -0.0000
+  u=  2 chain-rule residual -1.8e-15 | margin unmarked 0.0015 marked 0.0048 | KL_mark at theta 0.0033
+  u=  5 chain-rule residual -8.9e-16 | margin unmarked 0.0086 marked 0.0268 | KL_mark at theta 0.0182
+  u= 20 chain-rule residual +8.9e-16 | margin unmarked 0.0568 marked 0.1456 | KL_mark at theta 0.0889
+polarity alternating n=5
+  u=  0 chain-rule residual -8.9e-16 | margin unmarked 0.0000 marked 0.0000 | KL_mark at theta 0.0919
+  u=  2 chain-rule residual -8.9e-16 | margin unmarked 0.0025 marked 0.0056 | KL_mark at theta 0.0950
+  u=  5 chain-rule residual -8.9e-16 | margin unmarked 0.0134 marked 0.0289 | KL_mark at theta 0.1073
+  u= 20 chain-rule residual -8.9e-16 | margin unmarked 0.0713 marked 0.1436 | KL_mark at theta 0.1642
+uniform density, varying polarity share: margin unmarked 0.00e+00, marked 0.0088

@@ -1,4 +1,4 @@
-"""D1: why does ATS prefer our own network to the ground truth?  Variants of the score, with a seam control."""
+"""D1 controls: as diagnose_own_network.py, with other visibility and margin settings, to see which one causes the preference."""
 import sys, json, torch, numpy as np
 from atl.data.dsec import VAL_SEQS, DSECFlowDataset, collate
 from atl.data.registry import strided
