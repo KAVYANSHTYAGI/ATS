@@ -47,8 +47,11 @@ class Up(nn.Module):
 
 class UNet(nn.Module):
     """5-level U-Net (base..16*base channels): voxel grid (B, in_ch, H, W) -> coefficient grid (B, out_ch, H, W)."""
-    def __init__(self, in_ch: int = 15, out_ch: int = 2, base: int = 64, init_mode: str = "fan_in"):
+    def __init__(self, in_ch: int = 15, out_ch: int = 2, base: int = 64, init_mode: str = "fan_in",
+                 flow_pool: int = 0, flow_channels: int = 2):
+        # flow_pool > 0 (Guo et al.: 16): the flow channels are average-pooled by this and bilinearly upsampled again
         super().__init__()
+        self.flow_pool, self.flow_channels = int(flow_pool), int(flow_channels)
         c = [base, base * 2, base * 4, base * 8, base * 16]
         self.inc = DoubleConv(in_ch, c[0])
         self.d1, self.d2, self.d3, self.d4 = Down(c[0], c[1]), Down(c[1], c[2]), Down(c[2], c[3]), Down(c[3], c[4])
@@ -64,4 +67,9 @@ class UNet(nn.Module):
     def forward(self, x):
         x1 = self.inc(x); x2 = self.d1(x1); x3 = self.d2(x2); x4 = self.d3(x3); x5 = self.d4(x4)
         x = self.u1(x5, x4); x = self.u2(x, x3); x = self.u3(x, x2); x = self.u4(x, x1)
-        return self.outc(x)
+        out = self.outc(x)
+        if self.flow_pool:
+            n = self.flow_channels
+            flow = F.interpolate(F.avg_pool2d(out[:, :n], self.flow_pool), size=out.shape[-2:], mode="bilinear", align_corners=False)
+            out = torch.cat([flow, out[:, n:]], 1)
+        return out

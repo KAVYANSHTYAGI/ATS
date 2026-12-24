@@ -27,3 +27,16 @@ def test_split_backward_and_flow_tv(tmp_path, name):
     a, b = grads(True), grads(False)
     assert (a - b).norm() < 1e-3 * b.norm()
     tr.train()
+
+
+def test_flow_pooling_is_the_guo_operator(tmp_path):
+    """flow_pool=16: the flow is exactly Guo's pool-then-bilinear of the unpooled output; extra channels are untouched."""
+    from atl.models import UNet
+    torch.manual_seed(0)
+    a = UNet(3, 3, 8).eval(); b = UNet(3, 3, 8, flow_pool=16, flow_channels=2).eval(); b.load_state_dict(a.state_dict())
+    x = torch.randn(1, 3, 64, 96)
+    with torch.no_grad():
+        u, p = a(x), b(x)
+    F = torch.nn.functional
+    want = F.interpolate(F.avg_pool2d(u[:, :2], 16), size=(64, 96), mode="bilinear", align_corners=False)
+    assert torch.allclose(p[:, :2], want) and torch.equal(p[:, 2], u[:, 2])

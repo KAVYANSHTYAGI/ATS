@@ -23,7 +23,7 @@ dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 ck = torch.load(a.ckpt, map_location="cpu")
 cfg = ck.get("config", {})
 nb, K = cfg.get("num_bins", 15), cfg.get("K", 1)
-net = UNet(nb, 2 * K).to(dev).eval()
+net = UNet(nb, ck["model"]["outc.weight"].shape[0], flow_pool=cfg.get("flow_pool", 0), flow_channels=2 * K).to(dev).eval()
 net.load_state_dict(ck["model"])
 ds = DSECFlowDataset(a.test_root, TEST_SEQS, windows="test", test_csv_dir=a.timestamps)
 dl = torch.utils.data.DataLoader(ds, batch_size=1, num_workers=4, collate_fn=collate)
@@ -32,7 +32,7 @@ with torch.no_grad():
     for batch in dl:
         ev = batch["events"].to(dev)
         vox = voxel_grid(ev.xy, ev.t, ev.p, ev.b, 1, nb, 480, 640)
-        flow = PixelTrajectories(net(vox), K=K, basis_kind=cfg.get("basis", "polynomial")).flow_field(1, 480, 640)[0]
+        flow = PixelTrajectories(net(vox)[:, :2 * K], K=K, basis_kind=cfg.get("basis", "polynomial")).flow_field(1, 480, 640)[0]
         write_flow_png(Path(a.out) / batch["seqs"][0] / f"{batch['file_index'][0]:06d}.png", flow.cpu().numpy())
         n += 1
 print(f"wrote {n} flow maps to {a.out}; zip the sequence folders and upload to the DSEC benchmark")

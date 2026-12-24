@@ -51,6 +51,7 @@ class TrainConfig:
     phe_weight: float = 0.0
     phe_C: float = 0.2
     intensity_tv: float = 0.001
+    flow_pool: int = 0                    # average-pool the flow output by this and upsample again (Guo et al.: 16)
     flow_tv: float = 0.0                  # weight of mean |grad flow| on the full-resolution output (Guo et al.: 10)
     # loss
     loss: dict = field(default_factory=lambda: {"name": "mpcm"})
@@ -126,7 +127,8 @@ class Trainer:
         self.dev = torch.device(f"cuda:{int(os.environ.get('LOCAL_RANK', 0))}" if torch.cuda.is_available() else "cpu")
         torch.manual_seed(cfg.seed + self.rank)
         self.train_ds, self.val_ds, (self.H, self.W) = build_datasets(cfg)
-        self.model = UNet(cfg.num_bins, 2 * cfg.K + int(cfg.phe_weight > 0), cfg.base_channels, cfg.init_mode).to(self.dev)
+        self.model = UNet(cfg.num_bins, 2 * cfg.K + int(cfg.phe_weight > 0), cfg.base_channels, cfg.init_mode,
+                          cfg.flow_pool, 2 * cfg.K).to(self.dev)
         if cfg.init_ckpt:
             sd, own = torch.load(cfg.init_ckpt, map_location="cpu")["model"], self.model.state_dict()
             for k in ("outc.weight", "outc.bias"):          # new intensity channel: starts at zero

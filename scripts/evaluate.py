@@ -27,7 +27,7 @@ def load_model(path, device):
     cfg = ck.get("config", {}) if "model" in ck else {}
     nb, K = cfg.get("num_bins", 15), cfg.get("K", 1)
     n_out = ck["model"]["outc.weight"].shape[0] if "model" in ck else 2 * K
-    net = UNet(nb, n_out, cfg.get("base_channels", 64))
+    net = UNet(nb, n_out, cfg.get("base_channels", 64), flow_pool=cfg.get("flow_pool", 0), flow_channels=2 * K)
     if "model" in ck:
         net.load_state_dict(ck["model"])
     else:                                   # official weights: same layers in the same order, different names
