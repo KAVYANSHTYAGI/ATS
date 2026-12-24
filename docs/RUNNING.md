@@ -2,7 +2,7 @@
 
 ## 1. Install
 ```bash
-git clone https://github.com/KAVYANSHTYAGI/x.git && cd x
+git clone https://github.com/KAVYANSHTYAGI/ATS.git && cd ATS
 conda env create -f environment.yml          # downloads several GB
 conda activate atl && pip install -e . --no-deps
 source scripts/env.sh                        # once per shell
