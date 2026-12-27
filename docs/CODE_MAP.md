@@ -146,6 +146,7 @@ Path of one training step: `scripts/run.sh` -> `scripts/train.py` -> `Trainer` -
 | [tests/test_data.py](../tests/test_data.py) | Tests of the data package: the simulator's mathematical contract and the DSEC loader plumbing. |
 | [tests/test_ddp.py](../tests/test_ddp.py) | Multi-process training path (runs on CPU, so it needs no GPU). |
 | [tests/test_extra_losses.py](../tests/test_extra_losses.py) | Splitting the backward pass at the network output, and the extra terms, must not change gradients. |
+| [tests/test_knn.py](../tests/test_knn.py) | The MPCM neighbour search runs on KeOps on a GPU and equals brute force. |
 | [tests/test_loop_options.py](../tests/test_loop_options.py) | Options added for the proxy-experiment loop: defaults must be no-ops, new knobs must act. |
 | [tests/test_marked.py](../tests/test_marked.py) | Marked anchored score: equals the brute-force log-likelihood of (position, polarity), and prefers polarity-consistent motion. |
 | [tests/test_mpcm_official.py](../tests/test_mpcm_official.py) | Our MotionPriorCMax loss against values and gradients produced by the official FocusLoss (tub-rip/MotionPriorCMax). |
