@@ -314,6 +314,8 @@ class Trainer:
                 if log and self.step % cfg.log_every == 0:
                     rec = {"step": self.step, "epoch": epoch, "loss": float(out["loss"].detach()),
                            "lr": self._lr_at(), "sec": time.time() - t0}
+                    if torch.cuda.is_available():
+                        rec["mem_gb"] = torch.cuda.max_memory_reserved() / 2**30
                     rec.update({k: float(v) for k, v in out.items() if k != "loss" and torch.is_tensor(v) and v.numel() == 1})
                     log.write(json.dumps(rec) + "\n"); log.flush()
                     print(rec, flush=True)

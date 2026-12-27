@@ -1,5 +1,8 @@
 # Running it
 
+**To run the experiments in order, use [run/README.md](../run/README.md)** (numbered scripts, V100 support). This page
+explains the underlying commands; its timings are from an RTX 5090.
+
 ## 1. Install
 ```bash
 git clone https://github.com/KAVYANSHTYAGI/ATS.git && cd ATS
@@ -35,9 +38,9 @@ Running the same command again resumes from `OUT/last.pt` (saved every 2 epochs)
 
 | Method (`run.sh`) | Config | One run on one RTX 5090 |
 |---|---|---|
-| `ours` | `configs/dsec_ours_full.yaml`, marked score, cosine learning rate | about 32 h (2.26 s per step, 51,100 steps) |
+| `ours` | `configs/dsec_ours_full.yaml`, marked score, cosine learning rate | about 27-31 h (1.9-2.2 s per step, 51,100 steps) |
 | `ats` | `configs/dsec_ats_v2_full.yaml`, earlier unmarked version | similar |
-| `mpcm` | `configs/dsec_mpcm_full.yaml`, baseline with official settings | about 9 h by the 0.63 s/step seen in the first 3,200 steps |
+| `mpcm` | `configs/dsec_mpcm_full.yaml`, baseline with official settings | about 35 h (2.45 s per step; an earlier 9 h figure was wrong) |
 
 GPU memory: our runs used up to 31 GB of a 32 GB card. A smaller card is untested; lower `batch_size` and raise
 `accum_steps` to keep their product at 28.

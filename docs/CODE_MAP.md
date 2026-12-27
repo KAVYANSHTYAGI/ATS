@@ -6,6 +6,16 @@ Start with these four: `atl/objectives/ats.py` (our score), `atl/train/trainer.p
 Path of one training step: `scripts/run.sh` -> `scripts/train.py` -> `Trainer` -> `voxel_grid` -> `UNet` ->
 `PixelTrajectories` -> loss -> `csrc` kernels -> gradient. Conventions: [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Ordered experiments
+| file | what it does |
+|---|---|
+| [run/README.md](../run/README.md) | The order of steps, datasets, expected output. Start here to run experiments. |
+| [run/config.sh](../run/config.sh) | Data and output paths, GPUs, seeds, batch size. |
+| `run/00_*.sh` ... `run/10_*.sh` | One script per step; each writes a log to `run/logs/`. |
+| [run/common.sh](../run/common.sh) | Shared setup: environment, logging, one seed per GPU. |
+| `run/reference_logs/` | Output of each step on an RTX 5090. |
+| [environment-v100.yml](../environment-v100.yml) | Environment for V100 (CUDA 12.6). |
+
 ## Entry scripts
 
 | File | What it does |

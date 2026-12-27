@@ -1,0 +1,18 @@
+== 03_tests started 2026-12-26 20:18:31  commit 09fc943
+   DATA=REPO/data/dsec
+   OUT=$OUT  GPUS=0 0  SEEDS=0 1 2  BATCH=2 x ACCUM=1
+........................................................................ [ 90%]
+........                                                                 [100%]
+=============================== warnings summary ===============================
+tests/test_chunked_loss.py::test_chunked_equals_whole[1]
+  REPO/tests/test_chunked_loss.py:32: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+  Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+    return float(out["loss"])
+
+tests/test_ram_cache.py::test_cached_batches_equal_streaming[cpu]
+  REPO/atl/data/ram_cache.py:136: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+    xy[o:o + k].copy_(torch.from_numpy(np.load(self.root / f"{i}_xy.npy", mmap_mode="r")))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+80 passed, 2 warnings in 46.93s
+== 03_tests OK  2026-12-26 20:19:19  log: REPO/run/logs/03_tests_20261226_201831.log

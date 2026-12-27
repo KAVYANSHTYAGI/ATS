@@ -1,0 +1,48 @@
+== 01_download_data started 2026-12-26 20:18:27  commit 09fc943
+   DATA=REPO/data/dsec
+   OUT=$OUT  GPUS=0 0  SEEDS=0 1 2  BATCH=2 x ACCUM=1
+skip interlaken_00_c
+skip interlaken_00_d
+skip interlaken_00_e
+skip interlaken_00_f
+skip interlaken_00_g
+skip thun_00_a
+skip zurich_city_02_a
+skip zurich_city_02_b
+skip zurich_city_02_c
+skip zurich_city_02_d
+skip zurich_city_02_e
+skip zurich_city_03_a
+skip zurich_city_04_a
+skip zurich_city_04_b
+skip zurich_city_04_c
+skip zurich_city_04_d
+skip zurich_city_04_e
+skip zurich_city_04_f
+skip zurich_city_05_a
+skip zurich_city_06_a
+skip zurich_city_07_a
+skip zurich_city_08_a
+skip zurich_city_11_a
+skip zurich_city_11_b
+skip zurich_city_05_b
+skip zurich_city_11_c
+ALL_DONE
+skip zurich_city_01_a
+skip zurich_city_09_a
+skip zurich_city_10_a
+skip zurich_city_10_b
+skip zurich_city_09_b
+skip zurich_city_09_c
+skip zurich_city_09_d
+skip zurich_city_09_e
+ALL_DONE
+skip interlaken_00_b
+skip interlaken_01_a
+skip thun_01_a
+skip thun_01_b
+skip zurich_city_12_a
+skip zurich_city_14_c
+skip zurich_city_15_a
+ALL_DONE
+== 01_download_data OK  2026-12-26 20:18:29  log: REPO/run/logs/01_download_data_20261226_201827.log

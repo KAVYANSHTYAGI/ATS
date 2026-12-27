@@ -1,0 +1,9 @@
+== 07_train_mpcm started 2026-12-26 20:21:44  commit 09fc943
+   DATA=REPO/data/dsec
+   OUT=$OUT  GPUS=0 0  SEEDS=0  BATCH=2 x ACCUM=1
+seed 0 on GPU 0, log: REPO/run/logs/07_train_mpcm_20261226_202144_seed0.log
+| method | split | seeds | windows | EPE | AE | 3PE % |
+|---|---|---|---|---|---|---|
+| mpcm | night | 1 | 300 | 10.819 | 78.728 | 79.936 |
+| mpcm | val | 1 | 1212 | 11.774 | 80.956 | 84.348 |
+== 07_train_mpcm OK  2026-12-26 20:22:44  log: REPO/run/logs/07_train_mpcm_20261226_202144.log

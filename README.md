@@ -20,6 +20,8 @@ using a different training score: the **anchored transport score**.
 
 ---
 
+**Running the experiments:** [run/README.md](run/README.md), numbered steps with their logs.
+
 ## 1. The basics
 
 **Event camera.** A normal camera takes pictures at fixed times. An event camera has no pictures: each pixel reports,

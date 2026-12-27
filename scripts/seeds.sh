@@ -9,7 +9,7 @@ NIGHT=${NIGHT:-"zurich_city_09_a zurich_city_10_a zurich_city_10_b"}; CSV=$OUT/r
 for s in $SEEDS; do
   o=$OUT/${METHOD}_s$s
   "$ROOT/scripts/run.sh" "$METHOD" "$DATA" "$o" --set seed="$s" "$@"
-  E=(python "$ROOT/scripts/evaluate.py" --ckpt "$o/last.pt" --data "$DATA" --csv "$CSV" --method "$METHOD" --seed "$s")
+  E=(python "$ROOT/scripts/evaluate.py" --ckpt "$o/last.pt" --data "$DATA" --csv "$CSV" --method "${LABEL:-$METHOD}" --seed "$s")
   PYTHONPATH="$ROOT" "${E[@]}" --split val
   PYTHONPATH="$ROOT" "${E[@]}" --split night --seqs $NIGHT --max-windows 300
 done

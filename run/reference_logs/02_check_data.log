@@ -1,0 +1,9 @@
+== 02_check_data started 2026-12-26 20:18:29  commit 09fc943
+   DATA=REPO/data/dsec
+   OUT=$OUT  GPUS=0 0  SEEDS=0 1 2  BATCH=2 x ACCUM=1
+train: 24 sequences, 14317 windows
+val: 2 sequences, 1212 windows
+OK
+night recordings: present
+test recordings: 7 of 7
+== 02_check_data OK  2026-12-26 20:18:31  log: REPO/run/logs/02_check_data_20261226_201829.log

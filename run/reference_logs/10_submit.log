@@ -1,0 +1,6 @@
+== 10_submit started 2026-12-26 20:26:05  commit 09fc943
+   DATA=REPO/data/dsec
+   OUT=$OUT  GPUS=0 0  SEEDS=0 1 2  BATCH=2 x ACCUM=1
+wrote 416 flow maps to $OUT/submission; zip the sequence folders and upload to the DSEC benchmark
+flow maps written: 416
+== 10_submit OK  2026-12-26 20:26:24  log: REPO/run/logs/10_submit_20261226_202605.log

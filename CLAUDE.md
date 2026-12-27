@@ -10,6 +10,7 @@ python -m pytest -q                               # about 2 min on a GPU; a GPU 
 bash scripts/run.sh {ours|ats|mpcm} DATA/train OUT [--set key=value]
 ```
 Full runbook: `docs/RUNNING.md`.
+Ordered experiment scripts: `run/README.md` (settings in `run/config.sh`). V100 needs `environment-v100.yml`.
 
 ## Invariants (tests guard them; keep them true)
 * Events are packed flat arrays with a batch index `b`, sorted by (b, t). Order is (x, y). `t` is in [0, 1] per window.

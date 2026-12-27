@@ -1,0 +1,10 @@
+== 06_train_ours started 2026-12-26 20:20:03  commit 09fc943
+   DATA=REPO/data/dsec
+   OUT=$OUT  GPUS=0 0  SEEDS=0 1  BATCH=2 x ACCUM=1
+seed 0 on GPU 0, log: REPO/run/logs/06_train_ours_20261226_202003_seed0.log
+seed 1 on GPU 0, log: REPO/run/logs/06_train_ours_20261226_202003_seed1.log
+| method | split | seeds | windows | EPE | AE | 3PE % |
+|---|---|---|---|---|---|---|
+| ours | night | 2 | 300 | 9.805 ± 0.011 | 75.490 ± 0.021 | 78.200 ± 0.512 |
+| ours | val | 2 | 1212 | 11.618 ± 0.030 | 79.603 ± 1.209 | 84.612 ± 0.083 |
+== 06_train_ours OK  2026-12-26 20:21:44  log: REPO/run/logs/06_train_ours_20261226_202003.log

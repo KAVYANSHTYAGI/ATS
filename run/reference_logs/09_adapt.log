@@ -1,0 +1,13 @@
+== 09_adapt started 2026-12-26 20:23:44  commit 09fc943
+   DATA=REPO/data/dsec
+   OUT=$OUT  GPUS=0 0  SEEDS=0  BATCH=2 x ACCUM=1
+{"windows": 1212, "EPE": 1.7299, "AE": 6.8118, "1PE": 48.6892, "2PE": 21.2483, "3PE": 11.794, "EPE_event_px": 1.8013, "EPE_free_px": 1.6713}
+{"windows": 300, "EPE": 23.0589, "AE": 22.7577, "1PE": 61.9944, "2PE": 35.4336, "3PE": 26.6745, "EPE_event_px": 25.543, "EPE_free_px": 14.7763}
+seed 0 on GPU 0, log: REPO/run/logs/09_adapt_20261226_202344_seed0.log
+| method | split | seeds | windows | EPE | AE | 3PE % |
+|---|---|---|---|---|---|---|
+| after | night | 1 | 300 | 21.971 | 21.779 | 25.376 |
+| before | night | 1 | 300 | 23.059 | 22.758 | 26.674 |
+| after | val | 1 | 1212 | 1.722 | 6.766 | 11.953 |
+| before | val | 1 | 1212 | 1.730 | 6.812 | 11.794 |
+== 09_adapt OK  2026-12-26 20:26:05  log: REPO/run/logs/09_adapt_20261226_202344.log

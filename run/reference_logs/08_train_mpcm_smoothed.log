@@ -1,0 +1,9 @@
+== 08_train_mpcm_smoothed started 2026-12-26 20:22:44  commit 09fc943
+   DATA=REPO/data/dsec
+   OUT=$OUT  GPUS=0 0  SEEDS=0  BATCH=2 x ACCUM=1
+seed 0 on GPU 0, log: REPO/run/logs/08_train_mpcm_smoothed_20261226_202244_seed0.log
+| method | split | seeds | windows | EPE | AE | 3PE % |
+|---|---|---|---|---|---|---|
+| mpcm_smoothed | night | 1 | 300 | 9.830 | 75.873 | 79.358 |
+| mpcm_smoothed | val | 1 | 1212 | 11.883 | 85.491 | 87.279 |
+== 08_train_mpcm_smoothed OK  2026-12-26 20:23:44  log: REPO/run/logs/08_train_mpcm_smoothed_20261226_202244.log

@@ -1,0 +1,30 @@
+# For Volta / V100 machines (compute capability 7.0). environment.yml (CUDA 12.8) has no V100 support.
+# Same PyTorch version, built for CUDA 12.6. sysroot 2.17 so the compiled kernels load on older Linux (DGX OS).
+# Installed by run/00_setup_env.sh when it detects a V100.
+name: atl
+channels:
+  - nvidia/label/cuda-12.6.3
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.10
+  - pip
+  - ninja
+  - gcc_linux-64=13
+  - gxx_linux-64=13
+  - sysroot_linux-64=2.17
+  - nvidia/label/cuda-12.6.3::cuda-nvcc=12.6
+  - nvidia/label/cuda-12.6.3::cuda-cudart-dev=12.6
+  - nvidia/label/cuda-12.6.3::cuda-cccl
+  - nvidia/label/cuda-12.6.3::cuda-version=12.6
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cu126
+      - torch==2.11.0+cu126
+      - numpy==2.2.6
+      - h5py==3.16.0
+      - hdf5plugin==7.1.0
+      - opencv-python-headless==5.1.0.95
+      - pyyaml
+      - tqdm
+      - pytest
+      - setuptools==78.1.0
