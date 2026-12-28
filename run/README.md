@@ -27,6 +27,9 @@ Step 02 only checks that everything is present and readable.
   run on a V100 at all. It needs Ubuntu 20.04 / DGX OS 5 or newer (glibc 2.28).
 * Steps 06-09 run **one seed on each GPU**, so three seeds take as long as one. Check the GPU numbers with
   `nvidia-smi` and set `GPUS` in `config.sh` (a DGX Station may have a fourth card).
+* MPCM needs **KeOps** for its neighbour search. If KeOps cannot be imported, the code falls back to brute force without
+  a warning, and a full batch then asks for more than 60 GB. `scripts/env.sh` sets the paths KeOps needs;
+  `tests/test_knn.py` (step 03) fails if it does not work.
 * If a run stops with "out of memory", set `BATCH=7 ACCUM=4` and use it for **every** method, and report it: batch
   normalisation then sees 7 windows instead of 14. Our runs used up to 31 GB on a 32 GB card.
 * Long steps should run inside `tmux` or `nohup`, so closing the terminal does not stop them.
@@ -57,8 +60,18 @@ Measured with step 05 on **one RTX 5090** at the real batch size (26 December 20
 | ours | 2.2 at the start, 1.9 later | 27-31 h | 29.7 GB |
 | baseline (MPCM) | 2.45 | about 35 h | 26.8 GB |
 
-**Not measured on a V100.** It is a much slower card, so expect each seed to take considerably longer, and 29.7 GB
-leaves little room on 32 GB. Run step 05 first: it prints both numbers for your machine. If the runs are too long,
+Measured on a **DGX Station with V100 32 GB cards** (26-27 December 2026), from the first 29 hours of full seed 0 runs, one run
+per card, 6 data-loading processes each. Validation is included. Memory is what `nvidia-smi` shows for the card, so not
+directly comparable with the table above.
+
+| method | seconds per step | per seed (estimate) | GPU memory |
+|---|---|---|---|
+| ours | 8.5 at the start, 6.6 at step 13,800 | about 4 days | 30.8 GB, once 31.6 GB in a short timing run |
+| MPCM + smoothing (step 08) | 6.8 | about 4 days | 30.4 GB |
+| baseline (MPCM) | 12-14, on a card that was slowing down from heat | about 7 days there | 30.3 GB |
+
+The baseline has not been timed on a cool card. 29.7 GB leaves little room on 32 GB. Run step 05 first: it prints
+speed and memory for your machine, and check `nvidia-smi` for low clocks at high temperature. If the runs are too long,
 any shortening (fewer epochs) must be the same for every method.
 
 ## Why each experiment
@@ -82,6 +95,8 @@ pipeline runs. Step 05's log is a real measurement. `full_training_first_epochs.
 about step 6600 of 51100.
 
 ## Not yet checked
-**Nothing has been run on a V100**: we have none. Also unchecked: seeds on different GPUs (tried only as two seeds sharing one GPU), a full
+On V100s, the test suite (80 tests, none skipped) and the first 29 hours of the three seed 0 runs work, in an
+environment with the same PyTorch and CUDA versions but built by hand; the numbered scripts themselves have not been
+run there. Also unchecked: seeds on different GPUs (tried only as two seeds sharing one GPU), a full
 100-epoch run to the end, a submission accepted by the server, and downloading the night recordings from scratch (the
 DSEC server did not answer from our machine). Send back the logs of steps 00-05 before starting the long runs.

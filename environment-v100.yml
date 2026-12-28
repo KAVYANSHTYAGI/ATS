@@ -24,6 +24,8 @@ dependencies:
       - h5py==3.16.0
       - hdf5plugin==7.1.0
       - opencv-python-headless==5.1.0.95
+      - keopscore==2.3
+      - pykeops==2.3          # neighbour search of the MPCM loss; without it a full batch needs > 60 GB
       - pyyaml
       - tqdm
       - pytest
