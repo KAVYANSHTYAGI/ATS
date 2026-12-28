@@ -7,7 +7,8 @@ if [ -x "$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-g++" ]; then
 fi
 # KeOps (neighbour search of the MPCM loss) wants cuda.h and nvrtc.h in one folder and an unversioned libnvrtc.so. The CUDA 12.6
 # environment (V100) has them in different packages, and KeOps then fails to import: collect links to them in one place.
-_nv=$(echo "$CONDA_PREFIX"/lib/python3*/site-packages/nvidia) _inc="$CONDA_PREFIX/targets/x86_64-linux/include" _k="$CONDA_PREFIX/keops_cuda"
+_nv="$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/nvidia"
+_inc="$CONDA_PREFIX/targets/x86_64-linux/include" _k="$CONDA_PREFIX/keops_cuda"
 if [ -z "${CUDA_PATH:-}" ] && [ -e "$_nv/cuda_nvrtc/lib/libnvrtc-builtins.so.12.6" ] && [ -e "$_inc/cuda.h" ]; then
   mkdir -p "$_k/include" "$_k/lib"
   ln -sfn "$_inc"/* "$_k/include/"
